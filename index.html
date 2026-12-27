@@ -441,6 +441,9 @@
             <div id="iconPreviewBox" class="icon-preview">✈️</div>
             <input type="file" id="settingIconFile" accept="image/*" onchange="handleIconUpload(event)" />
           </div>
+          <div style="font-size:0.78rem; color:var(--muted); margin-top:4px; line-height:1.4;">
+            💡 小提示：如想將自訂圖示加入 iPhone 桌面，一般只限 <b>Safari</b>（或使用 iPhone 內建「捷徑」App）；Firefox 通常未能直接套用自訂桌面圖示。
+          </div>
         </div>
         <div>
           <label>預設貨幣（新增旅程時自動選取）</label>
@@ -676,7 +679,6 @@
       addCurrency(map, r.otherCurrency || defCur, r.otherCost);
       (r.expenses || []).forEach(e => addCurrency(map, e.currency || defCur, e.amount));
     } else if (r.price) {
-      // 相容舊版單一總花費欄位
       addCurrency(map, defCur, r.price);
     }
     return map;
@@ -1158,7 +1160,6 @@
       totalEl.innerHTML = totalEntries.map(([c, sum]) => `${c} ${sum.toLocaleString()}`).join("<br/>");
     }
 
-    // 相簿牆
     const pEl = document.getElementById("tab-posters");
     if (!filtered.length) {
       pEl.innerHTML = `<div class="card glass empty">暫時未有符合條件嘅旅行紀錄。</div>`;
@@ -1182,7 +1183,6 @@
       pEl.innerHTML = `<div class="poster-grid">${filtered.map(renderPosterCard).join("")}</div>`;
     }
 
-    // 行程明細
     const dEl = document.getElementById("tab-details");
     if (!filtered.length) {
       dEl.innerHTML = `<div class="card glass empty">暫時未有符合條件嘅旅行紀錄。</div>`;
@@ -1258,7 +1258,6 @@
       }).join("");
     }
 
-    // 統計排行
     const sEl = document.getElementById("tab-stats");
     if (!filtered.length) {
       sEl.innerHTML = `<div class="card glass empty">有紀錄之後就會顯示統計圖表。</div>`;
