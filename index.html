@@ -12,13 +12,14 @@
       --card-alpha: 0.62;
       --card-blur: 0px;
       --card: rgba(255, 255, 255, var(--card-alpha));
-      --card-strong: rgba(255, 255, 255, 0.82);
+      --card-strong: rgba(255, 255, 255, 0.85);
       --text: #22303a;
       --muted: #4b5d69;
       --accent: #3d7a8c;
       --accent-hover: #2f6170;
       --border: rgba(255, 255, 255, 0.72);
       --danger: #c94a4a;
+      --soft-bg: rgba(244, 247, 248, 0.88);
     }
     * { box-sizing: border-box; }
     body {
@@ -52,11 +53,7 @@
       visibility: hidden;
       pointer-events: none;
     }
-    .cover-scrim {
-      position: absolute;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.12);
-    }
+    .cover-scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.12); }
     .cover-card {
       position: relative;
       z-index: 1;
@@ -142,12 +139,13 @@
       transition: background 0.2s;
     }
     button:hover { background: var(--accent-hover); }
+    .btn-sm { padding: 5px 10px; font-size: 0.82rem; border-radius: 8px; }
     .btn-outline {
       background: var(--card-strong);
       color: var(--text);
       border: 1px solid var(--border);
     }
-    .btn-outline:hover { background: rgba(255, 255, 255, 0.94); }
+    .btn-outline:hover { background: rgba(255, 255, 255, 0.95); }
     .btn-danger { background: var(--danger); }
     .btn-danger:hover { background: #a83a3a; }
 
@@ -270,6 +268,7 @@
     details.record-card summary {
       font-weight: 600; cursor: pointer; list-style: none;
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      flex-wrap: wrap;
     }
     .record-body {
       margin-top: 14px; padding-top: 14px;
@@ -280,19 +279,91 @@
     .record-body img { width: 100%; border-radius: 10px; object-fit: cover; }
     .yt-frame { width: 100%; aspect-ratio: 16 / 9; border: none; border-radius: 10px; margin-top: 10px; }
 
-    /* Form */
+    .detail-box {
+      background: rgba(255, 255, 255, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 10px;
+    }
+    .detail-box-title {
+      font-weight: 700;
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .spot-check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 0;
+      font-size: 0.9rem;
+    }
+    .spot-check-row input[type="checkbox"] {
+      width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer;
+    }
+    .spot-done { text-decoration: line-through; color: var(--muted); }
+    .exp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    .exp-table th, .exp-table td {
+      padding: 5px 4px;
+      border-bottom: 1px solid rgba(0,0,0,0.06);
+      text-align: left;
+    }
+    .exp-table td:last-child, .exp-table th:last-child { text-align: right; }
+
+    /* Form & Modal */
     .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
     @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
-    .price-row { display: grid; grid-template-columns: 115px 1fr; gap: 8px; }
+    .price-row { display: grid; grid-template-columns: 100px 1fr; gap: 6px; }
     .full { grid-column: 1 / -1; }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+    .section-divider {
+      grid-column: 1 / -1;
+      margin-top: 6px;
+      padding-top: 12px;
+      border-top: 1px dashed #cbd6dd;
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    label { display: block; font-size: 0.84rem; color: var(--muted); margin-bottom: 4px; }
     input[type="text"], input[type="date"], input[type="number"], input[type="file"], select, textarea {
-      width: 100%; padding: 9px 11px; border: 1px solid #cbd6dd;
-      border-radius: 9px; font-size: 0.95rem;
-      background: rgba(255, 255, 255, 0.9); color: var(--text); font-family: inherit;
+      width: 100%; padding: 8px 10px; border: 1px solid #cbd6dd;
+      border-radius: 9px; font-size: 0.92rem;
+      background: rgba(255, 255, 255, 0.92); color: var(--text); font-family: inherit;
     }
     input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-    textarea { min-height: 85px; resize: vertical; }
+    textarea { min-height: 80px; resize: vertical; }
+
+    .dyn-list { display: flex; flex-direction: column; gap: 8px; }
+    .spot-edit-row {
+      display: grid;
+      grid-template-columns: 24px 1fr auto;
+      gap: 6px;
+      align-items: center;
+    }
+    .exp-edit-row {
+      display: grid;
+      grid-template-columns: 105px 86px 1fr 90px 85px auto;
+      gap: 6px;
+      align-items: center;
+    }
+    @media (max-width: 640px) {
+      .exp-edit-row {
+        grid-template-columns: 1fr 1fr;
+        background: var(--soft-bg);
+        padding: 8px;
+        border-radius: 9px;
+      }
+      .exp-edit-row .exp-name-input { grid-column: 1 / -1; }
+    }
 
     /* Bar Chart */
     .bar-row { margin-bottom: 10px; }
@@ -306,12 +377,12 @@
     .modal-bg {
       display: none; position: fixed; inset: 0;
       background: rgba(0,0,0,0.45);
-      align-items: center; justify-content: center; padding: 16px; z-index: 300;
+      align-items: center; justify-content: center; padding: 14px; z-index: 300;
     }
     .modal-bg.open { display: flex; }
     .modal {
       background: #fff; border-radius: 16px; padding: 20px;
-      max-width: 560px; width: 100%; max-height: 90vh; overflow-y: auto;
+      max-width: 640px; width: 100%; max-height: 92vh; overflow-y: auto;
     }
   </style>
 </head>
@@ -423,7 +494,7 @@
         <div class="stat-value" id="statDays">0 日</div>
       </div>
       <div class="stat-card glass">
-        <div class="stat-label">總花費（按貨幣分類）</div>
+        <div class="stat-label">總花費（機票＋酒店＋細項，按貨幣分類）</div>
         <div class="stat-value" id="statTotal">HK$ 0</div>
       </div>
     </div>
@@ -491,31 +562,53 @@
         </select>
       </div>
       <div>
-        <label>總花費及貨幣</label>
-        <div class="price-row">
-          <select id="fCurrency">
-            <option value="HK$">HK$</option>
-            <option value="KRW ₩">KRW ₩</option>
-            <option value="NT$">NT$</option>
-            <option value="JPY ¥">JPY ¥</option>
-            <option value="THB ฿">THB ฿</option>
-            <option value="US$">US$</option>
-            <option value="CNY ¥">CNY ¥</option>
-            <option value="S$">S$</option>
-            <option value="€">€</option>
-            <option value="£">£</option>
-          </select>
-          <input type="number" id="fPrice" min="0" step="10" value="0" />
-        </div>
-      </div>
-      <div>
         <label>旅伴 / 類型</label>
         <input type="text" id="fCompanion" placeholder="例如：獨旅 / 屋企人 / 朋友" />
       </div>
-      <div class="full">
+      <div>
         <label>住宿 / 航班重點 (選填)</label>
         <input type="text" id="fStay" placeholder="例如：UO618 / 明洞酒店" />
       </div>
+
+      <!-- 機票 / 酒店 / 其他固定開支分開計 -->
+      <div class="section-divider"><span>💰 機票 / 酒店 / 固定開支</span></div>
+      <div>
+        <label>✈️ 機票費用</label>
+        <div class="price-row">
+          <select id="fFlightCurrency"></select>
+          <input type="number" id="fFlightPrice" min="0" step="10" value="0" />
+        </div>
+      </div>
+      <div>
+        <label>🏨 酒店費用</label>
+        <div class="price-row">
+          <select id="fHotelCurrency"></select>
+          <input type="number" id="fHotelPrice" min="0" step="10" value="0" />
+        </div>
+      </div>
+      <div class="full">
+        <label>🎫 其他固定開支（保險 / 網卡 / 簽證等）</label>
+        <div class="price-row">
+          <select id="fOtherCurrency"></select>
+          <input type="number" id="fOtherPrice" min="0" step="10" value="0" />
+        </div>
+      </div>
+
+      <!-- 每日花費細項 -->
+      <div class="section-divider">
+        <span>🧾 每日花費細項</span>
+        <button type="button" class="btn-sm btn-outline" onclick="addExpenseRow()">＋ 新增細項</button>
+      </div>
+      <div class="full dyn-list" id="expenseList"></div>
+
+      <!-- 打卡景點清單 -->
+      <div class="section-divider">
+        <span>📍 打卡景點清單</span>
+        <button type="button" class="btn-sm btn-outline" onclick="addSpotRow()">＋ 新增景點</button>
+      </div>
+      <div class="full dyn-list" id="spotList"></div>
+
+      <div class="section-divider"><span>📷 圖片與遊記</span></div>
       <div class="full">
         <label>上傳封面相片 (選填，會自動壓縮儲於本機)</label>
         <input type="file" id="fPosterFile" accept="image/*" onchange="handlePosterUpload(event)" />
@@ -543,6 +636,9 @@
 <script>
   const STORAGE_KEY = "travel_diary_records_v1";
   const SETTINGS_KEY = "travel_diary_settings_v1";
+  const CURRENCIES = ["HK$", "KRW ₩", "NT$", "JPY ¥", "THB ฿", "US$", "CNY ¥", "S$", "€", "£"];
+  const EXP_CATEGORIES = ["餐飲", "交通", "購物", "門票", "其他"];
+
   let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
   let settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
   let tempPosterData = "";
@@ -552,11 +648,44 @@
 
   function getDefaultCurrency() { return settings.currency || "HK$"; }
 
+  function populateCurrencySelect(el, selected) {
+    el.innerHTML = CURRENCIES.map(c => `<option value="${c}">${c}</option>`).join("");
+    el.value = CURRENCIES.includes(selected) ? selected : getDefaultCurrency();
+  }
+
   function calcDays(start, end) {
     if (!start) return 0;
     if (!end || end < start) return 1;
     const diff = (new Date(end) - new Date(start)) / (1000 * 60 * 60 * 24);
     return Math.round(diff) + 1;
+  }
+
+  function addCurrency(map, cur, amt) {
+    const n = Number(amt) || 0;
+    if (n <= 0) return;
+    const c = cur || getDefaultCurrency();
+    map[c] = (map[c] || 0) + n;
+  }
+
+  function getTripTotals(r) {
+    const map = {};
+    const defCur = r.currency || getDefaultCurrency();
+    if (r.flightCost !== undefined || r.hotelCost !== undefined || r.otherCost !== undefined || (r.expenses && r.expenses.length)) {
+      addCurrency(map, r.flightCurrency || defCur, r.flightCost);
+      addCurrency(map, r.hotelCurrency || defCur, r.hotelCost);
+      addCurrency(map, r.otherCurrency || defCur, r.otherCost);
+      (r.expenses || []).forEach(e => addCurrency(map, e.currency || defCur, e.amount));
+    } else if (r.price) {
+      // 相容舊版單一總花費欄位
+      addCurrency(map, defCur, r.price);
+    }
+    return map;
+  }
+
+  function formatCurrencyMap(map, emptyText = null) {
+    const entries = Object.entries(map);
+    if (!entries.length) return emptyText ?? `${getDefaultCurrency()} 0`;
+    return entries.map(([c, sum]) => `${c} ${sum.toLocaleString()}`).join(" / ");
   }
 
   function onYearChange(val) { selectedYear = val; render(); }
@@ -776,9 +905,50 @@
     btn.classList.add("active");
   }
 
+  /* ── 動態景點清單 & 每日花費細項 ── */
+  function addSpotRow(spot = { name: "", done: false }) {
+    const row = document.createElement("div");
+    row.className = "spot-edit-row";
+    row.innerHTML = `
+      <input type="checkbox" class="spot-done-input" ${spot.done ? "checked" : ""} />
+      <input type="text" class="spot-name-input" placeholder="景點 / 打卡店名（例如：樂天超市）" value="${(spot.name || "").replace(/"/g, "&quot;")}" />
+      <button type="button" class="btn-sm btn-danger" onclick="this.parentElement.remove()">✕</button>
+    `;
+    document.getElementById("spotList").appendChild(row);
+  }
+
+  function addExpenseRow(exp = null) {
+    const defCur = getDefaultCurrency();
+    const row = document.createElement("div");
+    row.className = "exp-edit-row";
+    const e = exp || { day: "", category: "餐飲", item: "", currency: defCur, amount: "" };
+    const catOpts = EXP_CATEGORIES.map(c => `<option value="${c}" ${c === e.category ? "selected" : ""}>${c}</option>`).join("");
+    const curOpts = CURRENCIES.map(c => `<option value="${c}" ${c === (e.currency || defCur) ? "selected" : ""}>${c}</option>`).join("");
+    row.innerHTML = `
+      <input type="text" class="exp-day-input" placeholder="Day 1 / 日期" value="${(e.day || "").replace(/"/g, "&quot;")}" />
+      <select class="exp-cat-input">${catOpts}</select>
+      <input type="text" class="exp-name-input" placeholder="項目（例如：午餐 / T-money）" value="${(e.item || "").replace(/"/g, "&quot;")}" />
+      <select class="exp-cur-input">${curOpts}</select>
+      <input type="number" class="exp-amt-input" min="0" step="1" placeholder="金額" value="${e.amount || ""}" />
+      <button type="button" class="btn-sm btn-danger" onclick="this.parentElement.remove()">✕</button>
+    `;
+    document.getElementById("expenseList").appendChild(row);
+  }
+
+  function toggleSpotDone(recId, idx) {
+    const r = records.find(x => x.id === recId);
+    if (!r || !r.spots || !r.spots[idx]) return;
+    r.spots[idx].done = !r.spots[idx].done;
+    saveAll();
+  }
+
   function openModal(id = null) {
     tempPosterData = "";
     document.getElementById("fPosterFile").value = "";
+    document.getElementById("spotList").innerHTML = "";
+    document.getElementById("expenseList").innerHTML = "";
+    const defCur = getDefaultCurrency();
+
     if (id) {
       const r = records.find(x => x.id === id);
       if (!r) return;
@@ -788,10 +958,20 @@
       document.getElementById("fEndDate").value = r.endDate || "";
       document.getElementById("fTitle").value = r.title || "";
       document.getElementById("fRegion").value = r.region || "韓國";
-      document.getElementById("fCurrency").value = r.currency || getDefaultCurrency();
-      document.getElementById("fPrice").value = r.price || 0;
       document.getElementById("fCompanion").value = r.companion || "";
       document.getElementById("fStay").value = r.stay || "";
+
+      const baseCur = r.currency || defCur;
+      populateCurrencySelect(document.getElementById("fFlightCurrency"), r.flightCurrency || baseCur);
+      populateCurrencySelect(document.getElementById("fHotelCurrency"), r.hotelCurrency || baseCur);
+      populateCurrencySelect(document.getElementById("fOtherCurrency"), r.otherCurrency || baseCur);
+      document.getElementById("fFlightPrice").value = r.flightCost || 0;
+      document.getElementById("fHotelPrice").value = r.hotelCost || 0;
+      document.getElementById("fOtherPrice").value = r.otherCost ?? (r.flightCost === undefined && r.hotelCost === undefined ? (r.price || 0) : 0);
+
+      (r.expenses || []).forEach(addExpenseRow);
+      (r.spots || []).forEach(addSpotRow);
+
       document.getElementById("fPosterUrl").value = r.poster && r.poster.startsWith("http") ? r.poster : "";
       tempPosterData = r.poster && r.poster.startsWith("data:") ? r.poster : "";
       document.getElementById("fYoutube").value = r.youtube || "";
@@ -803,10 +983,16 @@
       document.getElementById("fEndDate").value = "";
       document.getElementById("fTitle").value = "";
       document.getElementById("fRegion").value = "韓國";
-      document.getElementById("fCurrency").value = getDefaultCurrency();
-      document.getElementById("fPrice").value = 0;
       document.getElementById("fCompanion").value = "";
       document.getElementById("fStay").value = "";
+
+      populateCurrencySelect(document.getElementById("fFlightCurrency"), defCur);
+      populateCurrencySelect(document.getElementById("fHotelCurrency"), defCur);
+      populateCurrencySelect(document.getElementById("fOtherCurrency"), defCur);
+      document.getElementById("fFlightPrice").value = 0;
+      document.getElementById("fHotelPrice").value = 0;
+      document.getElementById("fOtherPrice").value = 0;
+
       document.getElementById("fPosterUrl").value = "";
       document.getElementById("fYoutube").value = "";
       document.getElementById("fNotes").value = "";
@@ -823,6 +1009,24 @@
       alert("請最少填寫「出發日期」同「城市 / 行程名稱」");
       return;
     }
+
+    const spots = [...document.querySelectorAll("#spotList .spot-edit-row")]
+      .map(row => ({
+        done: row.querySelector(".spot-done-input").checked,
+        name: row.querySelector(".spot-name-input").value.trim()
+      }))
+      .filter(s => s.name);
+
+    const expenses = [...document.querySelectorAll("#expenseList .exp-edit-row")]
+      .map(row => ({
+        day: row.querySelector(".exp-day-input").value.trim(),
+        category: row.querySelector(".exp-cat-input").value,
+        item: row.querySelector(".exp-name-input").value.trim(),
+        currency: row.querySelector(".exp-cur-input").value,
+        amount: Number(row.querySelector(".exp-amt-input").value) || 0
+      }))
+      .filter(e => e.item || e.amount > 0);
+
     const id = document.getElementById("editId").value || Date.now().toString();
     const posterUrl = document.getElementById("fPosterUrl").value.trim();
     const rec = {
@@ -831,10 +1035,16 @@
       endDate: document.getElementById("fEndDate").value,
       title,
       region: document.getElementById("fRegion").value,
-      currency: document.getElementById("fCurrency").value,
-      price: Number(document.getElementById("fPrice").value) || 0,
       companion: document.getElementById("fCompanion").value.trim(),
       stay: document.getElementById("fStay").value.trim(),
+      flightCurrency: document.getElementById("fFlightCurrency").value,
+      flightCost: Number(document.getElementById("fFlightPrice").value) || 0,
+      hotelCurrency: document.getElementById("fHotelCurrency").value,
+      hotelCost: Number(document.getElementById("fHotelPrice").value) || 0,
+      otherCurrency: document.getElementById("fOtherCurrency").value,
+      otherCost: Number(document.getElementById("fOtherPrice").value) || 0,
+      expenses,
+      spots,
       poster: posterUrl || tempPosterData || "",
       youtube: document.getElementById("fYoutube").value.trim(),
       notes: document.getElementById("fNotes").value.trim(),
@@ -897,14 +1107,14 @@
     `;
   }
 
-  function renderBarSection(title, counts) {
+  function renderBarSection(title, counts, unit = "次") {
     const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
     if (!entries.length) return "";
     const max = entries[0][1];
     return `<div class="card glass"><h3 style="margin-top:0;">${title}</h3>` +
       entries.map(([name, c]) => `
         <div class="bar-row">
-          <div class="bar-label"><span>${name}</span><span>${c} 次</span></div>
+          <div class="bar-label"><span>${name}</span><span>${c} ${unit}</span></div>
           <div class="bar-track"><div class="bar-fill" style="width:${(c/max)*100}%"></div></div>
         </div>
       `).join("") + `</div>`;
@@ -914,7 +1124,6 @@
     updateSortButton();
     updateFilterOptions();
 
-    const defaultCur = getDefaultCurrency();
     const sorted = [...records].sort((a, b) =>
       sortOrder === "asc"
         ? (a.startDate || "").localeCompare(b.startDate || "")
@@ -931,16 +1140,16 @@
     document.getElementById("statCount").textContent = `${filtered.length} 趟`;
     document.getElementById("statDays").textContent = `${totalDays} 日`;
 
-    const totalsByCurrency = {};
+    const grandTotals = {};
     filtered.forEach(r => {
-      const c = r.currency || defaultCur;
-      totalsByCurrency[c] = (totalsByCurrency[c] || 0) + (Number(r.price) || 0);
+      const m = getTripTotals(r);
+      Object.entries(m).forEach(([c, sum]) => addCurrency(grandTotals, c, sum));
     });
-    const totalEntries = Object.entries(totalsByCurrency);
+    const totalEntries = Object.entries(grandTotals);
     const totalEl = document.getElementById("statTotal");
     if (!totalEntries.length) {
       totalEl.className = "stat-value";
-      totalEl.textContent = `${defaultCur} 0`;
+      totalEl.textContent = `${getDefaultCurrency()} 0`;
     } else if (totalEntries.length === 1) {
       totalEl.className = "stat-value";
       totalEl.textContent = `${totalEntries[0][0]} ${totalEntries[0][1].toLocaleString()}`;
@@ -949,6 +1158,7 @@
       totalEl.innerHTML = totalEntries.map(([c, sum]) => `${c} ${sum.toLocaleString()}`).join("<br/>");
     }
 
+    // 相簿牆
     const pEl = document.getElementById("tab-posters");
     if (!filtered.length) {
       pEl.innerHTML = `<div class="card glass empty">暫時未有符合條件嘅旅行紀錄。</div>`;
@@ -972,20 +1182,59 @@
       pEl.innerHTML = `<div class="poster-grid">${filtered.map(renderPosterCard).join("")}</div>`;
     }
 
+    // 行程明細
     const dEl = document.getElementById("tab-details");
     if (!filtered.length) {
       dEl.innerHTML = `<div class="card glass empty">暫時未有符合條件嘅旅行紀錄。</div>`;
     } else {
       dEl.innerHTML = filtered.map(r => {
         const yt = getYoutubeEmbed(r.youtube);
-        const cur = r.currency || defaultCur;
         const days = calcDays(r.startDate, r.endDate);
         const dateRange = r.endDate && r.endDate > r.startDate ? `${r.startDate} ~ ${r.endDate}` : (r.startDate || "");
+        const tripTotals = getTripTotals(r);
+        const totalStr = formatCurrencyMap(tripTotals);
+
+        const spots = r.spots || [];
+        const doneCount = spots.filter(s => s.done).length;
+        const spotsHtml = spots.length ? `
+          <div class="detail-box">
+            <div class="detail-box-title">
+              <span>📍 打卡景點清單</span>
+              <span style="font-size:0.8rem; color:var(--muted);">${doneCount} / ${spots.length} 已打卡</span>
+            </div>
+            ${spots.map((s, idx) => `
+              <label class="spot-check-row">
+                <input type="checkbox" ${s.done ? "checked" : ""} onchange="toggleSpotDone('${r.id}', ${idx})" />
+                <span class="${s.done ? "spot-done" : ""}">${s.name}</span>
+              </label>
+            `).join("")}
+          </div>
+        ` : "";
+
+        const hasFixed = (r.flightCost > 0 || r.hotelCost > 0 || r.otherCost > 0);
+        const expenses = r.expenses || [];
+        const costRows = [];
+        if (r.flightCost > 0) costRows.push(`<tr><td>✈️ 機票</td><td>固定</td><td>${r.flightCurrency || getDefaultCurrency()} ${Number(r.flightCost).toLocaleString()}</td></tr>`);
+        if (r.hotelCost > 0) costRows.push(`<tr><td>🏨 酒店</td><td>固定</td><td>${r.hotelCurrency || getDefaultCurrency()} ${Number(r.hotelCost).toLocaleString()}</td></tr>`);
+        if (r.otherCost > 0) costRows.push(`<tr><td>🎫 其他固定</td><td>固定</td><td>${r.otherCurrency || getDefaultCurrency()} ${Number(r.otherCost).toLocaleString()}</td></tr>`);
+        expenses.forEach(e => {
+          costRows.push(`<tr><td>${e.day ? e.day + " · " : ""}${e.item || e.category}</td><td>${e.category}</td><td>${e.currency || getDefaultCurrency()} ${Number(e.amount || 0).toLocaleString()}</td></tr>`);
+        });
+        const costHtml = (hasFixed || expenses.length) ? `
+          <div class="detail-box">
+            <div class="detail-box-title"><span>💰 花費明細</span><span>${totalStr}</span></div>
+            <table class="exp-table">
+              <thead><tr><th>項目</th><th>類別</th><th>金額</th></tr></thead>
+              <tbody>${costRows.join("")}</tbody>
+            </table>
+          </div>
+        ` : "";
+
         return `
         <details class="record-card glass">
           <summary>
             <span>📅 ${dateRange} ｜ ${r.title} (${days}日)</span>
-            <span style="color:var(--muted); font-weight:400; white-space:nowrap;">${cur} ${Number(r.price || 0).toLocaleString()}</span>
+            <span style="color:var(--muted); font-weight:400; font-size:0.88rem;">${totalStr}</span>
           </summary>
           <div class="record-body">
             <div>${r.poster ? `<img src="${r.poster}" />` : `<div class="poster-img" style="border-radius:10px;">✈️</div>`}</div>
@@ -995,7 +1244,9 @@
                 <b>旅伴 / 類型：</b>${r.companion || "—"}<br/>
                 <b>住宿 / 航班重點：</b>${r.stay || "—"}
               </p>
-              ${r.notes ? `<p style="white-space:pre-wrap;"><b>遊記 / 回憶：</b><br/>${r.notes}</p>` : ""}
+              ${spotsHtml}
+              ${costHtml}
+              ${r.notes ? `<p style="white-space:pre-wrap; margin-top:10px;"><b>遊記 / 回憶：</b><br/>${r.notes}</p>` : ""}
               ${yt ? `<iframe class="yt-frame" src="${yt}" allowfullscreen></iframe>` : ""}
               <div style="margin-top:12px; display:flex; gap:8px;">
                 <button class="btn-outline" onclick="openModal('${r.id}')">✏️ 編輯</button>
@@ -1007,21 +1258,31 @@
       }).join("");
     }
 
+    // 統計排行
     const sEl = document.getElementById("tab-stats");
     if (!filtered.length) {
       sEl.innerHTML = `<div class="card glass empty">有紀錄之後就會顯示統計圖表。</div>`;
     } else {
       const regionCounts = {};
       const companionCounts = {};
+      const catCounts = {};
       filtered.forEach(r => {
         const rg = r.region || "未填寫";
         regionCounts[rg] = (regionCounts[rg] || 0) + 1;
         const cp = r.companion || "未填寫";
         companionCounts[cp] = (companionCounts[cp] || 0) + 1;
+        if (r.flightCost > 0) catCounts["機票"] = (catCounts["機票"] || 0) + 1;
+        if (r.hotelCost > 0) catCounts["酒店"] = (catCounts["酒店"] || 0) + 1;
+        if (r.otherCost > 0) catCounts["其他固定"] = (catCounts["其他固定"] || 0) + 1;
+        (r.expenses || []).forEach(e => {
+          const c = e.category || "其他";
+          catCounts[c] = (catCounts[c] || 0) + 1;
+        });
       });
       sEl.innerHTML =
-        renderBarSection("國家 / 地區到訪次數", regionCounts) +
-        renderBarSection("旅伴 / 類型分佈", companionCounts);
+        renderBarSection("國家 / 地區到訪次數", regionCounts, "次") +
+        renderBarSection("旅伴 / 類型分佈", companionCounts, "次") +
+        renderBarSection("花費細項筆數（按類別）", catCounts, "筆");
     }
   }
 
