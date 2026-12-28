@@ -260,30 +260,67 @@
     .panel.active { display: block; }
     .card { border-radius: 14px; padding: 18px; margin-bottom: 14px; }
 
-    /* ── 木紋復古風純 SVG 世界地圖 ── */
+    /* ── 木紋拼圖圖片世界地圖 + HTML 紅圖釘 ── */
     .wood-map-frame {
       position: relative;
       width: 100%;
+      aspect-ratio: 16 / 9;
       border-radius: 14px;
       overflow: hidden;
-      background: radial-gradient(circle at 50% 45%, #faf3e6 0%, #ede0cb 100%);
+      background: #efe6d5;
       border: 3px solid #bfa07a;
       box-shadow: inset 0 2px 14px rgba(105, 72, 38, 0.14);
     }
-    .wood-map-svg {
+    .wood-map-img {
       display: block;
       width: 100%;
-      height: auto;
+      height: 100%;
+      object-fit: cover;
       user-select: none;
+      -webkit-user-drag: none;
     }
-    .wood-pin {
+    .map-pin-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .html-pin {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      background: #b8322a;
+      color: #fff;
+      border: 2px solid #fff3e2;
+      border-radius: 999px;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      line-height: 20px;
+      box-shadow: 0 3px 8px rgba(43, 23, 8, 0.45);
       cursor: pointer;
-      transition: transform 0.16s ease;
-      transform-box: fill-box;
-      transform-origin: center bottom;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease, background 0.15s ease;
+      z-index: 2;
     }
-    .wood-pin:hover {
-      transform: scale(1.22);
+    .html-pin::after {
+      content: "";
+      position: absolute;
+      bottom: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 6px 4px 0 4px;
+      border-style: solid;
+      border-color: #b8322a transparent transparent transparent;
+    }
+    .html-pin:hover,
+    .html-pin.active {
+      transform: translate(-50%, -115%) scale(1.2);
+      background: #96221c;
+      z-index: 5;
     }
     .map-selected-box {
       margin-top: 12px;
@@ -536,7 +573,7 @@
           <p class="subtitle">所有資料自動儲存於你的裝置，私密且免登入</p>
         </div>
       </div>
-      <!-- 按你要求排好順序：新增旅程 → 封面(第2) → 年度回顧 → 使用說明(尾3) → 匯出/匯入(尾2) → 設定(最尾) -->
+      <!-- 統一順序：新增旅程 → 封面(第2) → 年度回顧 → 使用說明(尾3) → 匯出/匯入(尾2) → 設定(最尾) -->
       <div class="top-actions">
         <button onclick="openModal()">➕ 新增旅程</button>
         <button class="btn-outline" onclick="showCover()">📕 封面</button>
@@ -548,7 +585,7 @@
       </div>
     </header>
 
-    <!-- Settings Panel (原「外觀 / 歌」改名做「設定」) -->
+    <!-- Settings Panel -->
     <div id="settingsCard" class="card glass" style="display:none;">
       <div class="form-grid">
         <div>
@@ -646,10 +683,14 @@
       </div>
     </div>
 
-    <!-- 世界地圖直接放喺主畫面顯示 -->
+    <!-- 世界地圖直接放喺主畫面顯示（用 ./world_map.jpg + HTML 紅圖釘） -->
     <div class="card glass" style="padding:14px;">
-      <div class="wood-map-frame">
-        <svg id="woodWorldMap" class="wood-map-svg" viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="wood-map-frame" id="woodMapFrame">
+        <img src="./world_map.jpg" alt="木紋拼圖世界地圖" class="wood-map-img" onerror="this.style.display='none'; document.getElementById('mapMissingMsg').style.display='flex';" />
+        <div id="mapMissingMsg" style="display:none; position:absolute; inset:0; align-items:center; justify-content:center; padding:16px; text-align:center; color:#7c4d25; font-size:0.9rem; font-weight:600;">
+          🖼️ 未搵到 world_map.jpg。請將木紋拼圖世界地圖圖片改名為 world_map.jpg 並上傳到 travel_log 資料夾（與 index.html 並排）。
+        </div>
+        <div class="map-pin-layer" id="mapPinLayer"></div>
       </div>
       <div id="mapSelectedBox" class="map-selected-box">
         📌 撳上面木紋地圖嘅任何一支紅圖釘，就可以睇返嗰個城市嘅所有旅程紀錄！
@@ -725,7 +766,7 @@
       <div class="full">
         <div class="dyn-list" id="cityList"></div>
         <div style="font-size:0.78rem; color:var(--muted); margin-top:6px;">
-          💡 直接輸入城市名（如：首爾、東京、大阪、台北、倫敦）就會自動喺木紋地圖落 Pin；如果係冷門地方未自動對位，撳右邊「📍 揀位」用手喺地圖篤一下就得！
+          💡 直接輸入城市名（如：首爾、東京、大阪、台北、倫敦）就會自動喺木紋地圖落 Pin；如果係冷門地方或者想微調位置，撳右邊「📍 揀位」用手喺地圖篤一下就得！
         </div>
       </div>
 
@@ -809,8 +850,9 @@
       <button class="btn-outline" style="padding:4px 10px;" onclick="closePinPicker()">✕</button>
     </div>
     <p style="font-size:0.86rem; color:var(--muted); margin:0 0 10px;">直接喺下面地圖上你想插圖釘嘅地方篤一下，就會即刻記低位置！</p>
-    <div class="wood-map-frame">
-      <svg id="pinPickerSvg" class="wood-map-svg" viewBox="0 0 1000 500" style="cursor:crosshair;" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="wood-map-frame" id="pinPickerFrame" style="cursor:crosshair;">
+      <img src="./world_map.jpg" alt="木紋拼圖世界地圖" class="wood-map-img" />
+      <div class="map-pin-layer" id="pinPickerPreviewLayer"></div>
     </div>
     <div style="margin-top:12px; display:flex; justify-content:flex-end;">
       <button class="btn-outline" onclick="closePinPicker()">取消</button>
@@ -830,7 +872,7 @@
       <h3 style="margin:12px 0 4px; font-size:0.98rem;">🌍 木紋復古風世界地圖 &amp; 一 Trip 多城市</h3>
       <ul style="margin:0 0 8px; padding-left:18px;">
         <li>新增旅程時可以喺 <b>「到訪城市 / 地方」</b> 加入多個城市（例如：東京、京都、大阪）。</li>
-        <li>常見城市（中／英文名）會<b>自動喺主畫面木紋地圖對應位置插紅圖釘</b>；冷門地方只要撳隔離個 <b>「📍 揀位」</b> 用手篤一下地圖就得。</li>
+        <li>常見城市（中／英文名）會<b>自動喺主畫面木紋地圖對應位置插紅圖釘</b>；冷門地方或想微調位置，只要撳隔離個 <b>「📍 揀位」</b> 用手篤一下地圖就得。</li>
         <li>撳任何一支圖釘，就可以睇返嗰個地方所有去過嘅旅程，再撳旅程名可直接打開編輯。</li>
       </ul>
 
@@ -1019,80 +1061,6 @@
     const auto = resolvePlaceCoords(fallbackName);
     return [{ name: fallbackName, x: auto ? auto.x : null, y: auto ? auto.y : null }];
   }
-
-  const WOOD_MAP_BASE_SVG = `
-    <defs>
-      <linearGradient id="woodLight" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#e3c9a4" />
-        <stop offset="50%" stop-color="#d8b98e" />
-        <stop offset="100%" stop-color="#cca97b" />
-      </linearGradient>
-      <linearGradient id="woodMid" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#c99f72" />
-        <stop offset="50%" stop-color="#bd9062" />
-        <stop offset="100%" stop-color="#af8153" />
-      </linearGradient>
-      <linearGradient id="woodDark" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#a87b51" />
-        <stop offset="50%" stop-color="#966a42" />
-        <stop offset="100%" stop-color="#845b36" />
-      </linearGradient>
-      <linearGradient id="woodWarm" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#d4ad7d" />
-        <stop offset="100%" stop-color="#b88959" />
-      </linearGradient>
-      <filter id="woodShadow" x="-10%" y="-10%" width="125%" height="125%">
-        <feDropShadow dx="1.8" dy="2.5" stdDeviation="2.2" flood-color="#5a3b1e" flood-opacity="0.34" />
-      </filter>
-      <filter id="pinShadow" x="-40%" y="-40%" width="180%" height="180%">
-        <feDropShadow dx="1.2" dy="2" stdDeviation="1.6" flood-color="#2b1708" flood-opacity="0.45" />
-      </filter>
-      <pattern id="woodGrain" width="40" height="8" patternUnits="userSpaceOnUse">
-        <path d="M0 4 Q10 2 20 4 T40 4" fill="none" stroke="rgba(90,55,20,0.08)" stroke-width="0.9" />
-      </pattern>
-    </defs>
-
-    <g stroke="rgba(130,98,62,0.12)" stroke-width="0.8" fill="none">
-      <line x1="0" y1="125" x2="1000" y2="125" />
-      <line x1="0" y1="250" x2="1000" y2="250" stroke-dasharray="6,6" />
-      <line x1="0" y1="375" x2="1000" y2="375" />
-      <line x1="250" y1="0" x2="250" y2="500" />
-      <line x1="500" y1="0" x2="500" y2="500" stroke-dasharray="6,6" />
-      <line x1="750" y1="0" x2="750" y2="500" />
-    </g>
-
-    <g filter="url(#woodShadow)" stroke="#f6ecdc" stroke-width="1.2" stroke-linejoin="round">
-      <path d="M40,78 L115,52 L210,55 L285,82 L275,118 L242,135 L258,158 L225,190 L195,202 L175,232 L152,218 L128,175 L100,152 L60,122 Z" fill="url(#woodMid)" />
-      <path d="M312,34 L388,28 L412,58 L385,95 L345,102 L318,75 Z" fill="url(#woodLight)" />
-      <path d="M210,235 L268,242 L318,278 L338,318 L312,372 L280,432 L262,462 L248,425 L235,368 L215,318 L196,272 Z" fill="url(#woodWarm)" />
-      <path d="M452,90 L505,72 L565,78 L585,118 L552,148 L518,162 L485,168 L458,152 L444,122 Z" fill="url(#woodLight)" />
-      <path d="M438,108 L452,102 L456,126 L440,128 Z" fill="url(#woodDark)" />
-      <path d="M412,72 L434,68 L438,80 L414,82 Z" fill="url(#woodWarm)" />
-      <path d="M455,178 L528,175 L575,205 L598,258 L572,328 L538,392 L505,388 L485,332 L462,285 L438,238 L442,198 Z" fill="url(#woodDark)" />
-      <path d="M598,325 L612,318 L618,358 L602,365 Z" fill="url(#woodLight)" />
-      <path d="M565,72 L685,62 L815,72 L915,92 L900,132 L862,158 L835,198 L805,232 L768,262 L738,238 L705,255 L678,225 L645,238 L612,212 L578,185 L555,148 Z" fill="url(#woodLight)" />
-      <path d="M775,268 L802,275 L796,288 L768,282 Z" fill="url(#woodMid)" />
-      <path d="M815,258 L842,262 L838,278 L812,276 Z" fill="url(#woodDark)" />
-      <path d="M828,228 L842,226 L844,248 L826,250 Z" fill="url(#woodWarm)" />
-      <path d="M852,148 L864,146 L866,164 L850,166 Z" fill="url(#woodDark)" />
-      <path d="M876,142 L894,132 L896,158 L874,174 Z" fill="url(#woodMid)" />
-      <path d="M833,192 L841,192 L839,206 L831,206 Z" fill="url(#woodDark)" />
-      <path d="M792,332 L868,318 L922,348 L915,402 L865,422 L812,405 L788,368 Z" fill="url(#woodWarm)" />
-      <path d="M945,392 L962,382 L968,412 L948,425 Z" fill="url(#woodDark)" />
-    </g>
-
-    <rect x="0" y="0" width="1000" height="500" fill="url(#woodGrain)" pointer-events="none" />
-
-    <g transform="translate(88, 412)" opacity="0.58" fill="#6b4a2b" font-family="Georgia, serif">
-      <circle cx="0" cy="0" r="28" fill="none" stroke="#6b4a2b" stroke-width="1.4" />
-      <polygon points="0,-24 5,0 0,24 -5,0" fill="#8f5d32" />
-      <polygon points="-24,0 0,-5 24,0 0,5" fill="#bfa07a" />
-      <text x="0" y="-33" text-anchor="middle" font-size="11" font-weight="bold">N</text>
-      <text x="0" y="42" text-anchor="middle" font-size="10">S</text>
-      <text x="-38" y="4" text-anchor="middle" font-size="10">W</text>
-      <text x="38" y="4" text-anchor="middle" font-size="10">E</text>
-    </g>
-  `;
 
   let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
   let settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
@@ -1454,16 +1422,23 @@
     activePinPickerRow = row;
     const nm = row.querySelector(".city-name-input").value.trim() || "呢個地方";
     document.getElementById("pinPickerCityName").textContent = nm;
-    const svg = document.getElementById("pinPickerSvg");
-    let previewPin = "";
-    const curX = Number(row.dataset.x);
-    const curY = Number(row.dataset.y);
+
+    const frame = document.getElementById("pinPickerFrame");
+    const previewLayer = document.getElementById("pinPickerPreviewLayer");
+    previewLayer.innerHTML = "";
+
     if (row.dataset.x !== "" && row.dataset.y !== "") {
-      previewPin = `<circle cx="${curX}" cy="${curY}" r="9" fill="#c0392b" stroke="#fff" stroke-width="2.5" />`;
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = "html-pin active";
+      dot.style.left = `${(Number(row.dataset.x) / 1000) * 100}%`;
+      dot.style.top = `${(Number(row.dataset.y) / 500) * 100}%`;
+      dot.textContent = "•";
+      previewLayer.appendChild(dot);
     }
-    svg.innerHTML = WOOD_MAP_BASE_SVG + previewPin;
-    svg.onclick = function(ev) {
-      const rect = svg.getBoundingClientRect();
+
+    frame.onclick = function(ev) {
+      const rect = frame.getBoundingClientRect();
       const x = Math.round(((ev.clientX - rect.left) / rect.width) * 1000 * 10) / 10;
       const y = Math.round(((ev.clientY - rect.top) / rect.height) * 500 * 10) / 10;
       if (activePinPickerRow) {
@@ -1714,17 +1689,18 @@
   }
 
   function renderWoodWorldMap(filtered) {
-    const svg = document.getElementById("woodWorldMap");
+    const layer = document.getElementById("mapPinLayer");
     const unpinnedEl = document.getElementById("mapUnpinnedHint");
-    if (!svg) return;
+    if (!layer) return;
 
+    layer.innerHTML = "";
     const pinGroups = {};
     const unpinned = [];
 
     filtered.forEach(r => {
       getRecordCities(r).forEach(c => {
         if (typeof c.x === "number" && typeof c.y === "number") {
-          const key = `${c.name}|${Math.round(c.x)}|${Math.round(c.y)}`;
+          const key = `${c.name}_${Math.round(c.x)}_${Math.round(c.y)}`;
           if (!pinGroups[key]) pinGroups[key] = { name: c.name, x: c.x, y: c.y, trips: [] };
           if (!pinGroups[key].trips.some(t => t.id === r.id)) {
             pinGroups[key].trips.push(r);
@@ -1735,22 +1711,24 @@
       });
     });
 
-    const pinsHtml = Object.entries(pinGroups).map(([key, g]) => {
-      const safeKey = key.replace(/'/g, "\\'");
-      const count = g.trips.length;
-      return `
-        <g class="wood-pin" transform="translate(${g.x}, ${g.y})" filter="url(#pinShadow)" onclick="selectMapPin('${safeKey}')">
-          <line x1="0" y1="0" x2="0" y2="-11" stroke="#5a4938" stroke-width="2.2" stroke-linecap="round" />
-          <circle cx="0" cy="-16" r="8.5" fill="#b8322a" stroke="#fff3e2" stroke-width="1.8" />
-          <circle cx="-2.6" cy="-18.6" r="2.2" fill="rgba(255,255,255,0.55)" />
-          ${count > 1 ? `<text x="0" y="-12.5" text-anchor="middle" font-size="9" font-weight="bold" fill="#fff">${count}</text>` : ""}
-          <title>${g.name}（${count} 趟）</title>
-        </g>
-      `;
-    }).join("");
-
-    svg.innerHTML = WOOD_MAP_BASE_SVG + pinsHtml;
     window.__currentPinGroups = pinGroups;
+
+    Object.entries(pinGroups).forEach(([key, g]) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "html-pin";
+      btn.style.left = `${(g.x / 1000) * 100}%`;
+      btn.style.top = `${(g.y / 500) * 100}%`;
+      btn.title = `${g.name}（${g.trips.length} 趟）`;
+      btn.textContent = g.trips.length > 1 ? String(g.trips.length) : "•";
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        document.querySelectorAll(".html-pin.active").forEach(el => el.classList.remove("active"));
+        btn.classList.add("active");
+        selectMapPin(key);
+      });
+      layer.appendChild(btn);
+    });
 
     if (unpinned.length) {
       const listTxt = unpinned.map(u => `<b>${u.city}</b>（${u.trip.title}）`).join("、");
