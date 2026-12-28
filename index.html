@@ -683,12 +683,12 @@
       </div>
     </div>
 
-    <!-- 世界地圖直接放喺主畫面顯示（用 ./world_map.jpg + HTML 紅圖釘） -->
+    <!-- 世界地圖直接放喺主畫面顯示（用 ./world_map.jpg.JPEG + HTML 紅圖釘） -->
     <div class="card glass" style="padding:14px;">
       <div class="wood-map-frame" id="woodMapFrame">
-        <img src="./world_map.jpg" alt="木紋拼圖世界地圖" class="wood-map-img" onerror="this.style.display='none'; document.getElementById('mapMissingMsg').style.display='flex';" />
+        <img src="./world_map.jpg.JPEG" alt="木紋拼圖世界地圖" class="wood-map-img" onerror="this.style.display='none'; document.getElementById('mapMissingMsg').style.display='flex';" />
         <div id="mapMissingMsg" style="display:none; position:absolute; inset:0; align-items:center; justify-content:center; padding:16px; text-align:center; color:#7c4d25; font-size:0.9rem; font-weight:600;">
-          🖼️ 未搵到 world_map.jpg。請將木紋拼圖世界地圖圖片改名為 world_map.jpg 並上傳到 travel_log 資料夾（與 index.html 並排）。
+          🖼️ 未搵到 world_map.jpg.JPEG。請確認圖片已上傳到 travel_log 資料夾（與 index.html 並排）。
         </div>
         <div class="map-pin-layer" id="mapPinLayer"></div>
       </div>
@@ -851,7 +851,7 @@
     </div>
     <p style="font-size:0.86rem; color:var(--muted); margin:0 0 10px;">直接喺下面地圖上你想插圖釘嘅地方篤一下，就會即刻記低位置！</p>
     <div class="wood-map-frame" id="pinPickerFrame" style="cursor:crosshair;">
-      <img src="./world_map.jpg" alt="木紋拼圖世界地圖" class="wood-map-img" />
+      <img src="./world_map.jpg.JPEG" alt="木紋拼圖世界地圖" class="wood-map-img" />
       <div class="map-pin-layer" id="pinPickerPreviewLayer"></div>
     </div>
     <div style="margin-top:12px; display:flex; justify-content:flex-end;">
