@@ -6,8 +6,6 @@
   <title>✈️ 我的旅行紀錄</title>
   <link id="dynamicFavicon" rel="icon" type="image/png" href="" />
   <link id="dynamicAppleIcon" rel="apple-touch-icon" href="" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     :root {
       --bg: #f4f7f8;
@@ -262,15 +260,67 @@
     .panel.active { display: block; }
     .card { border-radius: 14px; padding: 18px; margin-bottom: 14px; }
 
-    /* World Map */
-    #worldMap {
+    /* ── 木紋復古風純 SVG 世界地圖 ── */
+    .wood-map-frame {
+      position: relative;
       width: 100%;
-      height: 460px;
       border-radius: 14px;
-      z-index: 1;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #faf3e6 0%, #ede0cb 100%);
+      border: 3px solid #bfa07a;
+      box-shadow: inset 0 2px 14px rgba(105, 72, 38, 0.14);
     }
-    @media (max-width: 640px) {
-      #worldMap { height: 340px; }
+    .wood-map-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      user-select: none;
+    }
+    .wood-pin {
+      cursor: pointer;
+      transition: transform 0.16s ease;
+      transform-box: fill-box;
+      transform-origin: center bottom;
+    }
+    .wood-pin:hover {
+      transform: scale(1.22);
+    }
+    .map-selected-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(250, 243, 230, 0.88);
+      border: 1px solid #d7c0a0;
+      color: #4a3520;
+      font-size: 0.9rem;
+    }
+    .map-selected-box h4 {
+      margin: 0 0 8px;
+      font-size: 0.98rem;
+      color: #6b3e1f;
+    }
+    .map-trip-link {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 8px;
+      margin-top: 4px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid #e3d3bc;
+      cursor: pointer;
+      color: #3a2b1d;
+      text-decoration: none;
+    }
+    .map-trip-link:hover { background: #fff; }
+    .unpinned-hint {
+      font-size: 0.82rem;
+      color: #7c4d25;
+      background: rgba(255, 244, 224, 0.85);
+      border: 1px dashed #c8a272;
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-top: 10px;
     }
 
     .icon-preview-row { display: flex; align-items: center; gap: 10px; }
@@ -393,6 +443,32 @@
     textarea { min-height: 80px; resize: vertical; }
 
     .dyn-list { display: flex; flex-direction: column; gap: 8px; }
+    .city-edit-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto auto;
+      gap: 6px;
+      align-items: center;
+    }
+    .pin-status {
+      font-size: 0.78rem;
+      color: var(--muted);
+      white-space: nowrap;
+      padding: 4px 6px;
+      border-radius: 6px;
+      background: var(--soft-bg);
+    }
+    .pin-status.ok { color: #2a6d43; background: #e8f5ec; }
+    .pin-status.miss { color: #9a5b13; background: #fff3e0; }
+    .city-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      margin: 2px 4px 2px 0;
+      border-radius: 999px;
+      background: #ece3d5;
+      color: #54391f;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
     .spot-edit-row {
       display: grid;
       grid-template-columns: 24px 1fr auto;
@@ -432,7 +508,7 @@
     .modal-bg.open { display: flex; }
     .modal {
       background: #fff; border-radius: 16px; padding: 20px;
-      max-width: 640px; width: 100%; max-height: 92vh; overflow-y: auto;
+      max-width: 660px; width: 100%; max-height: 92vh; overflow-y: auto;
     }
   </style>
 </head>
@@ -460,19 +536,19 @@
           <p class="subtitle">所有資料自動儲存於你的裝置，私密且免登入</p>
         </div>
       </div>
+      <!-- 按你要求排好順序：新增旅程 → 封面(第2) → 年度回顧 → 使用說明(尾3) → 匯出/匯入(尾2) → 設定(最尾) -->
       <div class="top-actions">
         <button onclick="openModal()">➕ 新增旅程</button>
-        <button class="btn-outline" onclick="toggleSettings()">🎨 外觀 / 歌</button>
-        <button class="btn-outline" onclick="openGuide()">❓ 使用說明</button>
-        <button class="btn-outline" onclick="openRecapModal()">🎉 年度回顧</button>
         <button class="btn-outline" onclick="showCover()">📕 封面</button>
-        <button class="btn-outline" onclick="exportData()">💾 匯出</button>
-        <button class="btn-outline" onclick="document.getElementById('importFile').click()">📂 匯入</button>
+        <button class="btn-outline" onclick="openRecapModal()">🎉 年度回顧</button>
+        <button class="btn-outline" onclick="openGuide()">❓ 使用說明</button>
+        <button class="btn-outline" onclick="openBackupModal()">💾 匯出 / 匯入</button>
+        <button class="btn-outline" onclick="toggleSettings()">⚙️ 設定</button>
         <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" />
       </div>
     </header>
 
-    <!-- Personalization Panel -->
+    <!-- Settings Panel (原「外觀 / 歌」改名做「設定」) -->
     <div id="settingsCard" class="card glass" style="display:none;">
       <div class="form-grid">
         <div>
@@ -536,7 +612,7 @@
         </div>
       </div>
       <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
-        <button onclick="saveSettings()">💾 儲存個人化設定</button>
+        <button onclick="saveSettings()">💾 儲存設定</button>
         <button class="btn-outline" onclick="resetIcon()">重設圖示</button>
         <button class="btn-outline" onclick="resetBg()">重設背景圖</button>
       </div>
@@ -570,12 +646,22 @@
       </div>
     </div>
 
+    <!-- 世界地圖直接放喺主畫面顯示 -->
+    <div class="card glass" style="padding:14px;">
+      <div class="wood-map-frame">
+        <svg id="woodWorldMap" class="wood-map-svg" viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+      <div id="mapSelectedBox" class="map-selected-box">
+        📌 撳上面木紋地圖嘅任何一支紅圖釘，就可以睇返嗰個城市嘅所有旅程紀錄！
+      </div>
+      <div id="mapUnpinnedHint" class="unpinned-hint" style="display:none;"></div>
+    </div>
+
     <!-- Tabs -->
     <div class="tabs">
       <button class="tab-btn active" onclick="switchTab('posters', this)">🖼️ 相簿牆</button>
       <button class="tab-btn" onclick="switchTab('details', this)">📝 行程明細</button>
       <button class="tab-btn" onclick="switchTab('stats', this)">📊 統計排行</button>
-      <button class="tab-btn" onclick="switchTab('map', this)">🌍 世界地圖</button>
     </div>
 
     <!-- Filter & Sort Bar -->
@@ -583,8 +669,8 @@
       <select id="yearFilter" onchange="onYearChange(this.value)">
         <option value="all">全部年份</option>
       </select>
-      <select id="regionFilter" onchange="onRegionChange(this.value)">
-        <option value="all">全部國家/地區</option>
+      <select id="cityFilter" onchange="onCityChange(this.value)">
+        <option value="all">全部城市 / 地方</option>
       </select>
       <button class="btn-outline sort-toggle" id="sortToggleBtn" onclick="toggleSortOrder()">📅 由遠到近 (舊→新)</button>
     </div>
@@ -592,13 +678,22 @@
     <div id="tab-posters" class="panel active"></div>
     <div id="tab-details" class="panel"></div>
     <div id="tab-stats" class="panel"></div>
-    <div id="tab-map" class="panel">
-      <div class="card glass" style="padding:12px;">
-        <div id="worldMap"></div>
-        <p style="font-size:0.82rem; color:var(--muted); margin:10px 4px 2px;">
-          💡 地圖會根據你記錄嘅「國家 / 地區」自動插 Pin，撳一下支 Pin 可以睇返去過嘅旅程！
-        </p>
-      </div>
+  </div>
+</div>
+
+<!-- Backup (匯出 / 匯入) Modal -->
+<div id="backupModalBg" class="modal-bg" onclick="if(event.target===this) closeBackupModal()">
+  <div class="modal" style="max-width:400px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h2 style="margin:0;">💾 匯出 / 匯入備份</h2>
+      <button class="btn-outline" style="padding:4px 10px;" onclick="closeBackupModal()">✕</button>
+    </div>
+    <p style="font-size:0.9rem; color:var(--muted); margin:0 0 16px; line-height:1.5;">
+      所有旅行紀錄、相片同設定都只儲於你部裝置嘅瀏覽器入面。建議定期匯出備份檔，轉新機時就可以一鍵還原。
+    </p>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <button onclick="exportData(); closeBackupModal();">💾 匯出備份檔 (.json)</button>
+      <button class="btn-outline" onclick="closeBackupModal(); document.getElementById('importFile').click();">📂 匯入備份檔 (.json)</button>
     </div>
   </div>
 </div>
@@ -617,30 +712,23 @@
         <label>回程日期 (選填，單日留空)</label>
         <input type="date" id="fEndDate" />
       </div>
-      <div>
-        <label>城市 / 行程名稱 *</label>
-        <input type="text" id="fTitle" placeholder="例如：首爾快閃 / 東京賞櫻" />
+      <div class="full">
+        <label>行程標題 *</label>
+        <input type="text" id="fTitle" placeholder="例如：關西賞櫻 / 首爾快閃 / 歐洲三國遊" />
       </div>
-      <div>
-        <label>國家 / 地區</label>
-        <select id="fRegion">
-          <option value="韓國">韓國</option>
-          <option value="日本">日本</option>
-          <option value="台灣">台灣</option>
-          <option value="香港">香港</option>
-          <option value="澳門">澳門</option>
-          <option value="中國內地">中國內地</option>
-          <option value="泰國">泰國</option>
-          <option value="新加坡">新加坡</option>
-          <option value="馬來西亞">馬來西亞</option>
-          <option value="越南">越南</option>
-          <option value="英國">英國</option>
-          <option value="美國">美國</option>
-          <option value="歐洲">歐洲</option>
-          <option value="澳洲">澳洲</option>
-          <option value="其他">其他</option>
-        </select>
+
+      <!-- 到訪城市 / 地方（支援一 Trip 多城市，自動對位落 Pin） -->
+      <div class="section-divider">
+        <span>📍 到訪城市 / 地方（可加多個）</span>
+        <button type="button" class="btn-sm btn-outline" onclick="addCityRow()">＋ 新增城市</button>
       </div>
+      <div class="full">
+        <div class="dyn-list" id="cityList"></div>
+        <div style="font-size:0.78rem; color:var(--muted); margin-top:6px;">
+          💡 直接輸入城市名（如：首爾、東京、大阪、台北、倫敦）就會自動喺木紋地圖落 Pin；如果係冷門地方未自動對位，撳右邊「📍 揀位」用手喺地圖篤一下就得！
+        </div>
+      </div>
+
       <div>
         <label>旅伴 / 類型</label>
         <input type="text" id="fCompanion" placeholder="例如：獨旅 / 屋企人 / 朋友" />
@@ -683,7 +771,7 @@
 
       <!-- 打卡景點清單 -->
       <div class="section-divider">
-        <span>📍 打卡景點清單</span>
+        <span>✅ 打卡景點清單</span>
         <button type="button" class="btn-sm btn-outline" onclick="addSpotRow()">＋ 新增景點</button>
       </div>
       <div class="full dyn-list" id="spotList"></div>
@@ -713,6 +801,23 @@
   </div>
 </div>
 
+<!-- Pin Picker Modal (冷門城市手動點地圖) -->
+<div id="pinPickerModalBg" class="modal-bg" style="z-index:350;" onclick="if(event.target===this) closePinPicker()">
+  <div class="modal" style="max-width:740px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h2 style="margin:0;">📍 喺木紋地圖點選位置：<span id="pinPickerCityName"></span></h2>
+      <button class="btn-outline" style="padding:4px 10px;" onclick="closePinPicker()">✕</button>
+    </div>
+    <p style="font-size:0.86rem; color:var(--muted); margin:0 0 10px;">直接喺下面地圖上你想插圖釘嘅地方篤一下，就會即刻記低位置！</p>
+    <div class="wood-map-frame">
+      <svg id="pinPickerSvg" class="wood-map-svg" viewBox="0 0 1000 500" style="cursor:crosshair;" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+    <div style="margin-top:12px; display:flex; justify-content:flex-end;">
+      <button class="btn-outline" onclick="closePinPicker()">取消</button>
+    </div>
+  </div>
+</div>
+
 <!-- User Manual Modal -->
 <div id="guideModalBg" class="modal-bg" onclick="if(event.target===this) closeGuide()">
   <div class="modal">
@@ -722,38 +827,30 @@
     </div>
 
     <div style="font-size:0.9rem; line-height:1.65; color:var(--text);">
+      <h3 style="margin:12px 0 4px; font-size:0.98rem;">🌍 木紋復古風世界地圖 &amp; 一 Trip 多城市</h3>
+      <ul style="margin:0 0 8px; padding-left:18px;">
+        <li>新增旅程時可以喺 <b>「到訪城市 / 地方」</b> 加入多個城市（例如：東京、京都、大阪）。</li>
+        <li>常見城市（中／英文名）會<b>自動喺主畫面木紋地圖對應位置插紅圖釘</b>；冷門地方只要撳隔離個 <b>「📍 揀位」</b> 用手篤一下地圖就得。</li>
+        <li>撳任何一支圖釘，就可以睇返嗰個地方所有去過嘅旅程，再撳旅程名可直接打開編輯。</li>
+      </ul>
+
       <h3 style="margin:12px 0 4px; font-size:0.98rem;">➕ 新增旅程、分項記帳與打卡清單</h3>
-      <p style="margin:0 0 8px;">撳右上角 <b>「➕ 新增旅程」</b> 填寫日期、城市、國家/地區、旅伴與航班住宿重點。<b>機票、酒店、其他固定開支</b>同<b>每日花費細項</b>可以各自揀貨幣分開計；亦可加入<b>打卡景點清單</b>，喺「行程明細」直接剔選。</p>
+      <p style="margin:0 0 8px;">機票、酒店、其他固定開支同每日花費細項都可以各自揀貨幣分開計；亦可加入打卡景點清單，喺「行程明細」直接剔選。</p>
 
       <h3 style="margin:12px 0 4px; font-size:0.98rem;">📤 分享單一旅程圖</h3>
       <p style="margin:0 0 8px;">喺「行程明細」展開任何一趟旅程，撳 <b>「📤 分享」</b> 就可以生成一張整齊嘅長圖俾朋友睇成個行程同開支（可自由剔選要唔要包含景點、花費明細或遊記備註）。</p>
 
-      <h3 style="margin:12px 0 4px; font-size:0.98rem;">🌍 世界地圖足跡</h3>
-      <p style="margin:0 0 8px;">切去 <b>「🌍 世界地圖」</b> 分頁，地圖會根據你記錄嘅國家 / 地區自動插 Pin；撳一下支 Pin 可以查看該區所有旅程，亦會配合頂部年份 / 國家篩選列即時更新。</p>
-
       <h3 style="margin:12px 0 4px; font-size:0.98rem;">🙈 總花費私隱保護（銀行 App 模式）</h3>
       <ul style="margin:0 0 8px; padding-left:18px;">
         <li>每次打開網頁，總花費會自動以 <b><code>****</code></b> 遮住，撳右邊 <b>🙈 / 👁️ 眼仔掣</b> 先會顯示或隱藏實際銀碼。</li>
-        <li>如果想完全收埋成格「總花費」卡片，撳 <b>「🎨 外觀 / 歌」</b> → 取消勾選 <b>「喺主畫面保持顯示『總花費』」</b> → 撳儲存。</li>
+        <li>如果想完全收埋成格「總花費」卡片，撳 <b>「⚙️ 設定」</b> → 取消勾選 <b>「喺主畫面保持顯示『總花費』」</b> → 撳儲存。</li>
       </ul>
 
       <h3 style="margin:12px 0 4px; font-size:0.98rem;">🎉 年度回顧 IG 圖</h3>
       <p style="margin:0 0 8px;">每年 12 月／1 月（或隨時）撳 <b>「🎉 年度回顧」</b>，可揀年份同決定要唔要印上總花費，一鍵生成 <b>9:16（1080×1920）</b> 高清回顧圖放 IG Story。</p>
 
-      <h3 style="margin:12px 0 4px; font-size:0.98rem;">🖼️ 檢視、篩選與排序</h3>
-      <ul style="margin:0 0 8px; padding-left:18px;">
-        <li>可切換 <b>相簿牆</b>、<b>行程明細</b>（撳一下展開花費明細、打卡清單與 Vlog）、<b>統計排行</b> 同 <b>世界地圖</b>。</li>
-        <li>用頂部篩選列可以按<b>年份</b>或<b>國家/地區</b>篩選，並切換日期排序（舊→新 / 新→舊）。</li>
-      </ul>
-
-      <h3 style="margin:12px 0 4px; font-size:0.98rem;">🎨 個人化外觀、App Icon 與背景歌</h3>
-      <ul style="margin:0 0 8px; padding-left:18px;">
-        <li>喺 <b>「🎨 外觀 / 歌」</b> 可以改書名、分頁名稱、封面副標題、預設貨幣，仲可以拉滑桿調校<b>卡片透明度</b>同<b>磨砂模糊度</b>。</li>
-        <li>上傳正方形圖片做 <b>App 圖示</b>，喺 <b>iPhone Safari</b> 撳「分享 → 加入主畫面」就會好似真 App 咁顯示（Firefox 通常唔支援自訂主畫面圖示）。</li>
-      </ul>
-
       <h3 style="margin:12px 0 4px; font-size:0.98rem;">💾 備份與轉機（非常重要）</h3>
-      <p style="margin:0;">所有紀錄、相片同設定都<b>只儲於你部裝置嘅瀏覽器入面</b>（免登入、私密）。建議間唔中撳 <b>「💾 匯出」</b> 下載 <code>.json</code> 備份檔；換新機或清除瀏覽器紀錄後，撳 <b>「📂 匯入」</b> 就可以一次過還原晒。</p>
+      <p style="margin:0;">所有紀錄、相片同設定都<b>只儲於你部裝置嘅瀏覽器入面</b>（免登入、私密）。建議間唔中撳 <b>「💾 匯出 / 匯入」</b> 下載 <code>.json</code> 備份檔；換新機或清除瀏覽器紀錄後，再匯入就可以一次過還原晒。</p>
     </div>
 
     <div style="margin-top:16px; display:flex; justify-content:flex-end;">
@@ -842,37 +939,175 @@
   const CURRENCIES = ["HK$", "KRW ₩", "NT$", "JPY ¥", "THB ฿", "US$", "CNY ¥", "S$", "€", "£"];
   const EXP_CATEGORIES = ["餐飲", "交通", "購物", "門票", "其他"];
 
-  const REGION_COORDS = {
-    "韓國": [37.5665, 126.9780],
-    "日本": [35.6762, 139.6503],
-    "台灣": [25.0330, 121.5654],
-    "香港": [22.3193, 114.1694],
-    "澳門": [22.1987, 113.5439],
-    "中國內地": [31.2304, 121.4737],
-    "泰國": [13.7563, 100.5018],
-    "新加坡": [1.3521, 103.8198],
-    "馬來西亞": [3.1390, 101.6869],
-    "越南": [10.8231, 106.6297],
-    "英國": [51.5074, -0.1278],
-    "美國": [37.0902, -95.7129],
-    "歐洲": [48.8566, 2.3522],
-    "澳洲": [-25.2744, 133.7751]
+  const PLACE_LATLON = {
+    "首爾": [37.57, 126.98], "seoul": [37.57, 126.98],
+    "釜山": [35.18, 129.08], "busan": [35.18, 129.08],
+    "濟州": [33.50, 126.53], "濟州島": [33.50, 126.53], "jeju": [33.50, 126.53],
+    "仁川": [37.46, 126.71], "incheon": [37.46, 126.71],
+    "大邱": [35.87, 128.60], "韓國": [36.5, 127.8], "korea": [36.5, 127.8],
+    "東京": [35.68, 139.65], "tokyo": [35.68, 139.65],
+    "大阪": [34.69, 135.50], "osaka": [34.69, 135.50],
+    "京都": [35.01, 135.77], "kyoto": [35.01, 135.77],
+    "札幌": [43.06, 141.35], "北海道": [43.22, 142.86], "sapporo": [43.06, 141.35], "hokkaido": [43.22, 142.86],
+    "福岡": [33.59, 130.40], "fukuoka": [33.59, 130.40],
+    "沖繩": [26.21, 127.68], "okinawa": [26.21, 127.68],
+    "名古屋": [35.18, 136.91], "廣島": [34.39, 132.46], "奈良": [34.69, 135.80],
+    "日本": [36.2, 138.2], "japan": [36.2, 138.2],
+    "台北": [25.03, 121.57], "臺北": [25.03, 121.57], "taipei": [25.03, 121.57],
+    "高雄": [22.63, 120.30], "kaohsiung": [22.63, 120.30],
+    "台中": [24.15, 120.67], "taichung": [24.15, 120.67],
+    "台南": [22.99, 120.21], "tainan": [22.99, 120.21],
+    "花蓮": [23.99, 121.60], "台灣": [23.7, 121.0], "臺灣": [23.7, 121.0], "taiwan": [23.7, 121.0],
+    "香港": [22.32, 114.17], "hong kong": [22.32, 114.17],
+    "澳門": [22.20, 113.54], "macau": [22.20, 113.54],
+    "上海": [31.23, 121.47], "shanghai": [31.23, 121.47],
+    "北京": [39.90, 116.41], "beijing": [39.90, 116.41],
+    "廣州": [23.13, 113.26], "深圳": [22.54, 114.06], "成都": [30.57, 104.07],
+    "重慶": [29.43, 106.91], "杭州": [30.27, 120.15], "中國內地": [32.0, 114.0], "中國": [35.0, 105.0],
+    "曼谷": [13.76, 100.50], "bangkok": [13.76, 100.50],
+    "清邁": [18.79, 98.98], "布吉": [7.88, 98.39], "泰國": [15.87, 100.99], "thailand": [15.87, 100.99],
+    "新加坡": [1.35, 103.82], "singapore": [1.35, 103.82],
+    "吉隆坡": [3.14, 101.69], "檳城": [5.41, 100.33], "馬來西亞": [4.21, 101.98],
+    "胡志明市": [10.82, 106.63], "河內": [21.03, 105.85], "峴港": [16.05, 108.20], "越南": [14.06, 108.28],
+    "峇里": [-8.41, 115.19], "峇里島": [-8.41, 115.19], "bali": [-8.41, 115.19],
+    "馬尼拉": [14.60, 120.98], "長灘島": [11.97, 121.92],
+    "倫敦": [51.51, -0.13], "london": [51.51, -0.13], "英國": [54.0, -2.0], "uk": [54.0, -2.0],
+    "巴黎": [48.86, 2.35], "paris": [48.86, 2.35], "法國": [46.2, 2.2],
+    "羅馬": [41.90, 12.50], "米蘭": [45.46, 9.19], "威尼斯": [45.44, 12.32], "意大利": [41.87, 12.57],
+    "巴塞隆拿": [41.39, 2.17], "馬德里": [40.42, -3.70], "西班牙": [40.46, -3.75],
+    "阿姆斯特丹": [52.37, 4.90], "荷蘭": [52.13, 5.29],
+    "蘇黎世": [47.37, 8.54], "瑞士": [46.82, 8.23],
+    "柏林": [52.52, 13.41], "慕尼黑": [48.14, 11.58], "德國": [51.17, 10.45],
+    "維也納": [48.21, 16.37], "布拉格": [50.08, 14.44], "冰島": [64.96, -19.02], "雷克雅維克": [64.15, -21.94],
+    "歐洲": [48.86, 2.35], "europe": [48.86, 2.35],
+    "紐約": [40.71, -74.01], "new york": [40.71, -74.01],
+    "洛杉磯": [34.05, -118.24], "三藩市": [37.77, -122.42], "美國": [37.09, -95.71], "usa": [37.09, -95.71],
+    "溫哥華": [49.28, -123.12], "多倫多": [43.65, -79.38], "加拿大": [56.13, -106.35],
+    "悉尼": [-33.87, 151.21], "雪梨": [-33.87, 151.21], "墨爾本": [-37.81, 144.96], "澳洲": [-25.27, 133.78], "australia": [-25.27, 133.78],
+    "奧克蘭": [-36.85, 174.76], "紐西蘭": [-40.90, 174.89],
+    "杜拜": [25.20, 55.27], "dubai": [25.20, 55.27], "開羅": [30.04, 31.24], "埃及": [26.82, 30.80]
   };
-  let worldMap = null;
-  let mapMarkersLayer = null;
+
+  function latLonToSvg(lat, lon) {
+    const x = ((lon + 180) / 360) * 1000;
+    const y = ((90 - lat) / 180) * 500;
+    return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
+  }
+
+  function resolvePlaceCoords(name) {
+    if (!name) return null;
+    const key = name.trim().toLowerCase();
+    if (PLACE_LATLON[key]) return latLonToSvg(PLACE_LATLON[key][0], PLACE_LATLON[key][1]);
+    for (const k of Object.keys(PLACE_LATLON)) {
+      if (key.includes(k)) return latLonToSvg(PLACE_LATLON[k][0], PLACE_LATLON[k][1]);
+    }
+    return null;
+  }
+
+  function getRecordCities(r) {
+    if (Array.isArray(r.cities) && r.cities.length) {
+      return r.cities.map(c => {
+        const name = (c.name || "").trim();
+        if (!name) return null;
+        if (typeof c.x === "number" && typeof c.y === "number") return { name, x: c.x, y: c.y };
+        const auto = resolvePlaceCoords(name);
+        return auto ? { name, x: auto.x, y: auto.y } : { name, x: null, y: null };
+      }).filter(Boolean);
+    }
+    const fallbackName = (r.region && r.region !== "其他") ? r.region : (r.title || "");
+    if (!fallbackName) return [];
+    const auto = resolvePlaceCoords(fallbackName);
+    return [{ name: fallbackName, x: auto ? auto.x : null, y: auto ? auto.y : null }];
+  }
+
+  const WOOD_MAP_BASE_SVG = `
+    <defs>
+      <linearGradient id="woodLight" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#e3c9a4" />
+        <stop offset="50%" stop-color="#d8b98e" />
+        <stop offset="100%" stop-color="#cca97b" />
+      </linearGradient>
+      <linearGradient id="woodMid" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#c99f72" />
+        <stop offset="50%" stop-color="#bd9062" />
+        <stop offset="100%" stop-color="#af8153" />
+      </linearGradient>
+      <linearGradient id="woodDark" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#a87b51" />
+        <stop offset="50%" stop-color="#966a42" />
+        <stop offset="100%" stop-color="#845b36" />
+      </linearGradient>
+      <linearGradient id="woodWarm" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#d4ad7d" />
+        <stop offset="100%" stop-color="#b88959" />
+      </linearGradient>
+      <filter id="woodShadow" x="-10%" y="-10%" width="125%" height="125%">
+        <feDropShadow dx="1.8" dy="2.5" stdDeviation="2.2" flood-color="#5a3b1e" flood-opacity="0.34" />
+      </filter>
+      <filter id="pinShadow" x="-40%" y="-40%" width="180%" height="180%">
+        <feDropShadow dx="1.2" dy="2" stdDeviation="1.6" flood-color="#2b1708" flood-opacity="0.45" />
+      </filter>
+      <pattern id="woodGrain" width="40" height="8" patternUnits="userSpaceOnUse">
+        <path d="M0 4 Q10 2 20 4 T40 4" fill="none" stroke="rgba(90,55,20,0.08)" stroke-width="0.9" />
+      </pattern>
+    </defs>
+
+    <g stroke="rgba(130,98,62,0.12)" stroke-width="0.8" fill="none">
+      <line x1="0" y1="125" x2="1000" y2="125" />
+      <line x1="0" y1="250" x2="1000" y2="250" stroke-dasharray="6,6" />
+      <line x1="0" y1="375" x2="1000" y2="375" />
+      <line x1="250" y1="0" x2="250" y2="500" />
+      <line x1="500" y1="0" x2="500" y2="500" stroke-dasharray="6,6" />
+      <line x1="750" y1="0" x2="750" y2="500" />
+    </g>
+
+    <g filter="url(#woodShadow)" stroke="#f6ecdc" stroke-width="1.2" stroke-linejoin="round">
+      <path d="M40,78 L115,52 L210,55 L285,82 L275,118 L242,135 L258,158 L225,190 L195,202 L175,232 L152,218 L128,175 L100,152 L60,122 Z" fill="url(#woodMid)" />
+      <path d="M312,34 L388,28 L412,58 L385,95 L345,102 L318,75 Z" fill="url(#woodLight)" />
+      <path d="M210,235 L268,242 L318,278 L338,318 L312,372 L280,432 L262,462 L248,425 L235,368 L215,318 L196,272 Z" fill="url(#woodWarm)" />
+      <path d="M452,90 L505,72 L565,78 L585,118 L552,148 L518,162 L485,168 L458,152 L444,122 Z" fill="url(#woodLight)" />
+      <path d="M438,108 L452,102 L456,126 L440,128 Z" fill="url(#woodDark)" />
+      <path d="M412,72 L434,68 L438,80 L414,82 Z" fill="url(#woodWarm)" />
+      <path d="M455,178 L528,175 L575,205 L598,258 L572,328 L538,392 L505,388 L485,332 L462,285 L438,238 L442,198 Z" fill="url(#woodDark)" />
+      <path d="M598,325 L612,318 L618,358 L602,365 Z" fill="url(#woodLight)" />
+      <path d="M565,72 L685,62 L815,72 L915,92 L900,132 L862,158 L835,198 L805,232 L768,262 L738,238 L705,255 L678,225 L645,238 L612,212 L578,185 L555,148 Z" fill="url(#woodLight)" />
+      <path d="M775,268 L802,275 L796,288 L768,282 Z" fill="url(#woodMid)" />
+      <path d="M815,258 L842,262 L838,278 L812,276 Z" fill="url(#woodDark)" />
+      <path d="M828,228 L842,226 L844,248 L826,250 Z" fill="url(#woodWarm)" />
+      <path d="M852,148 L864,146 L866,164 L850,166 Z" fill="url(#woodDark)" />
+      <path d="M876,142 L894,132 L896,158 L874,174 Z" fill="url(#woodMid)" />
+      <path d="M833,192 L841,192 L839,206 L831,206 Z" fill="url(#woodDark)" />
+      <path d="M792,332 L868,318 L922,348 L915,402 L865,422 L812,405 L788,368 Z" fill="url(#woodWarm)" />
+      <path d="M945,392 L962,382 L968,412 L948,425 Z" fill="url(#woodDark)" />
+    </g>
+
+    <rect x="0" y="0" width="1000" height="500" fill="url(#woodGrain)" pointer-events="none" />
+
+    <g transform="translate(88, 412)" opacity="0.58" fill="#6b4a2b" font-family="Georgia, serif">
+      <circle cx="0" cy="0" r="28" fill="none" stroke="#6b4a2b" stroke-width="1.4" />
+      <polygon points="0,-24 5,0 0,24 -5,0" fill="#8f5d32" />
+      <polygon points="-24,0 0,-5 24,0 0,5" fill="#bfa07a" />
+      <text x="0" y="-33" text-anchor="middle" font-size="11" font-weight="bold">N</text>
+      <text x="0" y="42" text-anchor="middle" font-size="10">S</text>
+      <text x="-38" y="4" text-anchor="middle" font-size="10">W</text>
+      <text x="38" y="4" text-anchor="middle" font-size="10">E</text>
+    </g>
+  `;
 
   let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
   let settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
   let tempPosterData = "";
   let selectedYear = "all";
-  let selectedRegion = "all";
+  let selectedCity = "all";
   let sortOrder = settings.sortOrder || "asc";
-  let isTotalVisible = false; // 每次開網頁都預設遮住銀碼
+  let isTotalVisible = false;
   let cachedTotalEntries = [];
+  let activePinPickerRow = null;
 
   function openGuide() { document.getElementById("guideModalBg").classList.add("open"); }
   function closeGuide() { document.getElementById("guideModalBg").classList.remove("open"); }
-
+  function openBackupModal() { document.getElementById("backupModalBg").classList.add("open"); }
+  function closeBackupModal() { document.getElementById("backupModalBg").classList.remove("open"); }
   function getDefaultCurrency() { return settings.currency || "HK$"; }
 
   function toggleTotalMask() {
@@ -884,14 +1119,12 @@
     const totalEl = document.getElementById("statTotal");
     const eyeBtn = document.getElementById("toggleTotalEye");
     if (!totalEl || !eyeBtn) return;
-
     if (!isTotalVisible) {
       totalEl.className = "stat-value";
       totalEl.textContent = "****";
       eyeBtn.textContent = "🙈";
       return;
     }
-
     eyeBtn.textContent = "👁️";
     if (!cachedTotalEntries.length) {
       totalEl.className = "stat-value";
@@ -945,7 +1178,7 @@
   }
 
   function onYearChange(val) { selectedYear = val; render(); }
-  function onRegionChange(val) { selectedRegion = val; render(); }
+  function onCityChange(val) { selectedCity = val; render(); }
 
   function toggleSortOrder() {
     sortOrder = sortOrder === "asc" ? "desc" : "asc";
@@ -968,12 +1201,12 @@
       years.map(y => `<option value="${y}">${y} 年</option>`).join("");
     ySel.value = selectedYear;
 
-    const rSel = document.getElementById("regionFilter");
-    const regions = [...new Set(records.map(r => r.region).filter(Boolean))];
-    if (selectedRegion !== "all" && !regions.includes(selectedRegion)) selectedRegion = "all";
-    rSel.innerHTML = `<option value="all">全部國家/地區</option>` +
-      regions.map(rg => `<option value="${rg}">${rg}</option>`).join("");
-    rSel.value = selectedRegion;
+    const cSel = document.getElementById("cityFilter");
+    const allCityNames = [...new Set(records.flatMap(r => getRecordCities(r).map(c => c.name)).filter(Boolean))];
+    if (selectedCity !== "all" && !allCityNames.includes(selectedCity)) selectedCity = "all";
+    cSel.innerHTML = `<option value="all">全部城市 / 地方</option>` +
+      allCityNames.map(nm => `<option value="${nm}">${nm}</option>`).join("");
+    cSel.value = selectedCity;
   }
 
   function openBook() { document.getElementById("coverPage").classList.add("hidden"); }
@@ -1169,9 +1402,83 @@
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
     document.getElementById("tab-" + name).classList.add("active");
     btn.classList.add("active");
-    if (name === "map" && worldMap) {
-      setTimeout(() => worldMap.invalidateSize(), 120);
+  }
+
+  /* ── 到訪城市 / 地方動態輸入列 & 手動點地圖 ── */
+  function updateCityRowStatus(row) {
+    const name = row.querySelector(".city-name-input").value.trim();
+    const xVal = row.dataset.x;
+    const yVal = row.dataset.y;
+    const statusEl = row.querySelector(".pin-status");
+    if (!name) {
+      statusEl.className = "pin-status";
+      statusEl.textContent = "待輸入";
+      return;
     }
+    if (xVal !== "" && yVal !== "") {
+      statusEl.className = "pin-status ok";
+      statusEl.textContent = "✓ 已手動定位";
+      return;
+    }
+    if (resolvePlaceCoords(name)) {
+      statusEl.className = "pin-status ok";
+      statusEl.textContent = "✓ 自動定位";
+    } else {
+      statusEl.className = "pin-status miss";
+      statusEl.textContent = "未定位";
+    }
+  }
+
+  function addCityRow(city = { name: "", x: null, y: null }) {
+    const row = document.createElement("div");
+    row.className = "city-edit-row";
+    row.dataset.x = (typeof city.x === "number") ? String(city.x) : "";
+    row.dataset.y = (typeof city.y === "number") ? String(city.y) : "";
+    row.innerHTML = `
+      <input type="text" class="city-name-input" placeholder="城市 / 地方名（例如：首爾 / 東京 / 大阪）" value="${(city.name || "").replace(/"/g, "&quot;")}" />
+      <span class="pin-status">待輸入</span>
+      <button type="button" class="btn-sm btn-outline" onclick="openPinPicker(this.parentElement)">📍 揀位</button>
+      <button type="button" class="btn-sm btn-danger" onclick="this.parentElement.remove()">✕</button>
+    `;
+    const input = row.querySelector(".city-name-input");
+    input.addEventListener("input", () => {
+      row.dataset.x = "";
+      row.dataset.y = "";
+      updateCityRowStatus(row);
+    });
+    document.getElementById("cityList").appendChild(row);
+    updateCityRowStatus(row);
+  }
+
+  function openPinPicker(row) {
+    activePinPickerRow = row;
+    const nm = row.querySelector(".city-name-input").value.trim() || "呢個地方";
+    document.getElementById("pinPickerCityName").textContent = nm;
+    const svg = document.getElementById("pinPickerSvg");
+    let previewPin = "";
+    const curX = Number(row.dataset.x);
+    const curY = Number(row.dataset.y);
+    if (row.dataset.x !== "" && row.dataset.y !== "") {
+      previewPin = `<circle cx="${curX}" cy="${curY}" r="9" fill="#c0392b" stroke="#fff" stroke-width="2.5" />`;
+    }
+    svg.innerHTML = WOOD_MAP_BASE_SVG + previewPin;
+    svg.onclick = function(ev) {
+      const rect = svg.getBoundingClientRect();
+      const x = Math.round(((ev.clientX - rect.left) / rect.width) * 1000 * 10) / 10;
+      const y = Math.round(((ev.clientY - rect.top) / rect.height) * 500 * 10) / 10;
+      if (activePinPickerRow) {
+        activePinPickerRow.dataset.x = String(x);
+        activePinPickerRow.dataset.y = String(y);
+        updateCityRowStatus(activePinPickerRow);
+      }
+      closePinPicker();
+    };
+    document.getElementById("pinPickerModalBg").classList.add("open");
+  }
+
+  function closePinPicker() {
+    document.getElementById("pinPickerModalBg").classList.remove("open");
+    activePinPickerRow = null;
   }
 
   /* ── 動態景點清單 & 每日花費細項 ── */
@@ -1214,6 +1521,7 @@
   function openModal(id = null) {
     tempPosterData = "";
     document.getElementById("fPosterFile").value = "";
+    document.getElementById("cityList").innerHTML = "";
     document.getElementById("spotList").innerHTML = "";
     document.getElementById("expenseList").innerHTML = "";
     const defCur = getDefaultCurrency();
@@ -1226,9 +1534,12 @@
       document.getElementById("fStartDate").value = r.startDate || "";
       document.getElementById("fEndDate").value = r.endDate || "";
       document.getElementById("fTitle").value = r.title || "";
-      document.getElementById("fRegion").value = r.region || "韓國";
       document.getElementById("fCompanion").value = r.companion || "";
       document.getElementById("fStay").value = r.stay || "";
+
+      const existingCities = getRecordCities(r);
+      if (existingCities.length) existingCities.forEach(addCityRow);
+      else addCityRow();
 
       const baseCur = r.currency || defCur;
       populateCurrencySelect(document.getElementById("fFlightCurrency"), r.flightCurrency || baseCur);
@@ -1251,9 +1562,9 @@
       document.getElementById("fStartDate").value = new Date().toISOString().slice(0, 10);
       document.getElementById("fEndDate").value = "";
       document.getElementById("fTitle").value = "";
-      document.getElementById("fRegion").value = "韓國";
       document.getElementById("fCompanion").value = "";
       document.getElementById("fStay").value = "";
+      addCityRow();
 
       populateCurrencySelect(document.getElementById("fFlightCurrency"), defCur);
       populateCurrencySelect(document.getElementById("fHotelCurrency"), defCur);
@@ -1275,9 +1586,21 @@
     const startDate = document.getElementById("fStartDate").value;
     const title = document.getElementById("fTitle").value.trim();
     if (!startDate || !title) {
-      alert("請最少填寫「出發日期」同「城市 / 行程名稱」");
+      alert("請最少填寫「出發日期」同「行程標題」");
       return;
     }
+
+    const cities = [...document.querySelectorAll("#cityList .city-edit-row")]
+      .map(row => {
+        const name = row.querySelector(".city-name-input").value.trim();
+        if (!name) return null;
+        if (row.dataset.x !== "" && row.dataset.y !== "") {
+          return { name, x: Number(row.dataset.x), y: Number(row.dataset.y) };
+        }
+        const auto = resolvePlaceCoords(name);
+        return auto ? { name, x: auto.x, y: auto.y } : { name, x: null, y: null };
+      })
+      .filter(Boolean);
 
     const spots = [...document.querySelectorAll("#spotList .spot-edit-row")]
       .map(row => ({
@@ -1303,7 +1626,8 @@
       startDate,
       endDate: document.getElementById("fEndDate").value,
       title,
-      region: document.getElementById("fRegion").value,
+      cities,
+      region: cities[0]?.name || "",
       companion: document.getElementById("fCompanion").value.trim(),
       stay: document.getElementById("fStay").value.trim(),
       flightCurrency: document.getElementById("fFlightCurrency").value,
@@ -1389,43 +1713,65 @@
       `).join("") + `</div>`;
   }
 
-  function renderWorldMap(filtered) {
-    if (typeof L === "undefined") return;
-    if (!worldMap) {
-      worldMap = L.map("worldMap", { worldCopyJump: true }).setView([25, 110], 2);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "&copy; OpenStreetMap contributors",
-        maxZoom: 18
-      }).addTo(worldMap);
-      mapMarkersLayer = L.layerGroup().addTo(worldMap);
-    }
+  function renderWoodWorldMap(filtered) {
+    const svg = document.getElementById("woodWorldMap");
+    const unpinnedEl = document.getElementById("mapUnpinnedHint");
+    if (!svg) return;
 
-    mapMarkersLayer.clearLayers();
-    const byRegion = {};
+    const pinGroups = {};
+    const unpinned = [];
+
     filtered.forEach(r => {
-      if (!r.region || !REGION_COORDS[r.region]) return;
-      if (!byRegion[r.region]) byRegion[r.region] = [];
-      byRegion[r.region].push(r);
+      getRecordCities(r).forEach(c => {
+        if (typeof c.x === "number" && typeof c.y === "number") {
+          const key = `${c.name}|${Math.round(c.x)}|${Math.round(c.y)}`;
+          if (!pinGroups[key]) pinGroups[key] = { name: c.name, x: c.x, y: c.y, trips: [] };
+          if (!pinGroups[key].trips.some(t => t.id === r.id)) {
+            pinGroups[key].trips.push(r);
+          }
+        } else if (c.name) {
+          unpinned.push({ city: c.name, trip: r });
+        }
+      });
     });
 
-    const bounds = [];
-    Object.entries(byRegion).forEach(([region, list]) => {
-      const coords = REGION_COORDS[region];
-      bounds.push(coords);
-      const itemsHtml = list.map(r =>
-        `<div style="margin:4px 0;">• <a href="javascript:void(0)" onclick="openModal('${r.id}')" style="color:var(--accent); text-decoration:none; font-weight:600;">${r.title}</a> <span style="color:#666; font-size:0.8em;">(${r.startDate || ""})</span></div>`
-      ).join("");
-      const popupHtml = `<div style="min-width:160px;"><b>📍 ${region}（${list.length} 趟）</b><hr style="margin:6px 0; border:none; border-top:1px solid #eee;"/>${itemsHtml}</div>`;
-      L.marker(coords).bindPopup(popupHtml).addTo(mapMarkersLayer);
-    });
+    const pinsHtml = Object.entries(pinGroups).map(([key, g]) => {
+      const safeKey = key.replace(/'/g, "\\'");
+      const count = g.trips.length;
+      return `
+        <g class="wood-pin" transform="translate(${g.x}, ${g.y})" filter="url(#pinShadow)" onclick="selectMapPin('${safeKey}')">
+          <line x1="0" y1="0" x2="0" y2="-11" stroke="#5a4938" stroke-width="2.2" stroke-linecap="round" />
+          <circle cx="0" cy="-16" r="8.5" fill="#b8322a" stroke="#fff3e2" stroke-width="1.8" />
+          <circle cx="-2.6" cy="-18.6" r="2.2" fill="rgba(255,255,255,0.55)" />
+          ${count > 1 ? `<text x="0" y="-12.5" text-anchor="middle" font-size="9" font-weight="bold" fill="#fff">${count}</text>` : ""}
+          <title>${g.name}（${count} 趟）</title>
+        </g>
+      `;
+    }).join("");
 
-    if (bounds.length === 1) {
-      worldMap.setView(bounds[0], 5);
-    } else if (bounds.length > 1) {
-      worldMap.fitBounds(bounds, { padding: [40, 40], maxZoom: 6 });
+    svg.innerHTML = WOOD_MAP_BASE_SVG + pinsHtml;
+    window.__currentPinGroups = pinGroups;
+
+    if (unpinned.length) {
+      const listTxt = unpinned.map(u => `<b>${u.city}</b>（${u.trip.title}）`).join("、");
+      unpinnedEl.style.display = "block";
+      unpinnedEl.innerHTML = `💡 仲有呢幾個冷門地方未喺地圖定位：${listTxt}。可以打開編輯 → 撳 <b>「📍 揀位」</b> 用手篤一下地圖插 Pin！`;
     } else {
-      worldMap.setView([25, 110], 2);
+      unpinnedEl.style.display = "none";
     }
+  }
+
+  function selectMapPin(key) {
+    const g = (window.__currentPinGroups || {})[key];
+    const box = document.getElementById("mapSelectedBox");
+    if (!g || !box) return;
+    const linksHtml = g.trips.map(r => `
+      <div class="map-trip-link" onclick="openModal('${r.id}')">
+        <span><b>${r.title}</b> <span style="color:#6d5a47; font-size:0.84em;">(${r.startDate || ""})</span></span>
+        <span style="font-size:0.82em; color:#8f5d32;">✏️ 睇/改</span>
+      </div>
+    `).join("");
+    box.innerHTML = `<h4>📍 ${g.name}（去過 ${g.trips.length} 趟）</h4>${linksHtml}`;
   }
 
   function render() {
@@ -1439,8 +1785,9 @@
     );
     const filtered = sorted.filter(r => {
       const matchYear = selectedYear === "all" || (r.startDate || "").startsWith(selectedYear);
-      const matchRegion = selectedRegion === "all" || r.region === selectedRegion;
-      return matchYear && matchRegion;
+      const cityNames = getRecordCities(r).map(c => c.name);
+      const matchCity = selectedCity === "all" || cityNames.includes(selectedCity);
+      return matchYear && matchCity;
     });
 
     const totalDays = filtered.reduce((sum, r) => sum + calcDays(r.startDate, r.endDate), 0);
@@ -1489,13 +1836,17 @@
         const dateRange = r.endDate && r.endDate > r.startDate ? `${r.startDate} ~ ${r.endDate}` : (r.startDate || "");
         const tripTotals = getTripTotals(r);
         const totalStr = formatCurrencyMap(tripTotals);
+        const cities = getRecordCities(r);
+        const citiesTagsHtml = cities.length
+          ? cities.map(c => `<span class="city-tag">📍 ${c.name}</span>`).join("")
+          : "—";
 
         const spots = r.spots || [];
         const doneCount = spots.filter(s => s.done).length;
         const spotsHtml = spots.length ? `
           <div class="detail-box">
             <div class="detail-box-title">
-              <span>📍 打卡景點清單</span>
+              <span>✅ 打卡景點清單</span>
               <span style="font-size:0.8rem; color:var(--muted);">${doneCount} / ${spots.length} 已打卡</span>
             </div>
             ${spots.map((s, idx) => `
@@ -1536,7 +1887,7 @@
             <div>${r.poster ? `<img src="${r.poster}" />` : `<div class="poster-img" style="border-radius:10px;">✈️</div>`}</div>
             <div>
               <p style="margin-top:0;">
-                <b>國家 / 地區：</b>${r.region || "—"}<br/>
+                <b>到訪城市 / 地方：</b>${citiesTagsHtml}<br/>
                 <b>旅伴 / 類型：</b>${r.companion || "—"}<br/>
                 <b>住宿 / 航班重點：</b>${r.stay || "—"}
               </p>
@@ -1559,12 +1910,13 @@
     if (!filtered.length) {
       sEl.innerHTML = `<div class="card glass empty">有紀錄之後就會顯示統計圖表。</div>`;
     } else {
-      const regionCounts = {};
+      const cityCounts = {};
       const companionCounts = {};
       const catCounts = {};
       filtered.forEach(r => {
-        const rg = r.region || "未填寫";
-        regionCounts[rg] = (regionCounts[rg] || 0) + 1;
+        getRecordCities(r).forEach(c => {
+          cityCounts[c.name] = (cityCounts[c.name] || 0) + 1;
+        });
         const cp = r.companion || "未填寫";
         companionCounts[cp] = (companionCounts[cp] || 0) + 1;
         if (r.flightCost > 0) catCounts["機票"] = (catCounts["機票"] || 0) + 1;
@@ -1576,12 +1928,12 @@
         });
       });
       sEl.innerHTML =
-        renderBarSection("國家 / 地區到訪次數", regionCounts, "次") +
+        renderBarSection("城市 / 地方到訪次數", cityCounts, "次") +
         renderBarSection("旅伴 / 類型分佈", companionCounts, "次") +
         renderBarSection("花費細項筆數（按類別）", catCounts, "筆");
     }
 
-    renderWorldMap(filtered);
+    renderWoodWorldMap(filtered);
   }
 
   /* ── Annual Recap (IG Story 1080x1920) ── */
@@ -1705,11 +2057,13 @@
       ctx.fillText(`總花費：${priceText}`, W / 2, 590);
     }
 
-    const regionMap = {};
+    const cityMap = {};
     list.forEach(r => {
-      if (r.region) regionMap[r.region] = (regionMap[r.region] || 0) + 1;
+      getRecordCities(r).forEach(c => {
+        cityMap[c.name] = (cityMap[c.name] || 0) + 1;
+      });
     });
-    const topRegions = Object.entries(regionMap).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const topCities = Object.entries(cityMap).sort((a, b) => b[1] - a[1]).slice(0, 3);
 
     const infoY = showPrice ? 675 : 620;
     drawRoundRect(ctx, 84, infoY, W - 168, 290, 36);
@@ -1721,13 +2075,13 @@
     ctx.textAlign = "left";
     ctx.fillStyle = "#d9f2f7";
     ctx.font = "700 32px -apple-system, 'PingFang HK', 'Noto Sans TC', sans-serif";
-    ctx.fillText("🏆 最常到訪國家 / 地區", 136, infoY + 62);
+    ctx.fillText("🏆 最常到訪城市 / 地方", 136, infoY + 62);
 
     ctx.fillStyle = "#fff";
     ctx.font = "600 36px -apple-system, 'PingFang HK', 'Noto Sans TC', sans-serif";
-    if (topRegions.length) {
-      topRegions.forEach(([name, count], i) => {
-        ctx.fillText(`${i + 1}. ${name}（${count} 趟）`, 136, infoY + 120 + i * 52);
+    if (topCities.length) {
+      topCities.forEach(([name, count], i) => {
+        ctx.fillText(`${i + 1}. ${name}（${count} 次）`, 136, infoY + 120 + i * 52);
       });
     } else {
       ctx.fillText("未有紀錄", 136, infoY + 120);
@@ -1838,6 +2192,7 @@
     const dateRange = r.endDate && r.endDate > r.startDate ? `${r.startDate} ~ ${r.endDate}` : (r.startDate || "");
     const tripTotals = getTripTotals(r);
     const totalStr = formatCurrencyMap(tripTotals);
+    const cityNames = getRecordCities(r).map(c => c.name).join(" · ") || "—";
 
     const spots = showSpots ? (r.spots || []) : [];
     const costRows = [];
@@ -1857,10 +2212,9 @@
     ctx.font = `400 24px ${fontBase}`;
     const noteLines = (showNotes && r.notes) ? wrapTextLines(ctx, r.notes, innerW - 64) : [];
 
-    // 預先計算總高度，等張圖唔會 cut 走內容
     const headerH = 290;
     let H = headerH + 40;
-    if (r.region || r.companion || r.stay) H += 130;
+    if (cityNames !== "—" || r.companion || r.stay) H += 130;
     if (showExp) H += 110;
     if (spots.length) H += 80 + spots.length * 44 + 28;
     if (costRows.length) H += 80 + costRows.length * 44 + 28;
@@ -1870,11 +2224,9 @@
     canvas.width = W;
     canvas.height = Math.max(H, 680);
 
-    // 背景底色
     ctx.fillStyle = "#f4f7f8";
     ctx.fillRect(0, 0, W, canvas.height);
 
-    // 頂部 Header Banner
     const grad = ctx.createLinearGradient(0, 0, W, headerH);
     grad.addColorStop(0, "#243b47");
     grad.addColorStop(1, "#3d7a8c");
@@ -1913,8 +2265,7 @@
 
     let y = headerH + 34;
 
-    // 基本資訊卡
-    if (r.region || r.companion || r.stay) {
+    if (cityNames !== "—" || r.companion || r.stay) {
       const boxH = 104;
       drawRoundRect(ctx, pad, y, innerW, boxH, 18);
       ctx.fillStyle = "#ffffff";
@@ -1925,14 +2276,11 @@
 
       ctx.fillStyle = "#22303a";
       ctx.font = `600 24px ${fontBase}`;
-      const line1 = `🌍 地區：${r.region || "—"}     👥 旅伴：${r.companion || "—"}`;
-      const line2 = `🏨 住宿/航班：${r.stay || "—"}`;
-      ctx.fillText(line1, pad + 28, y + 44);
-      ctx.fillText(line2, pad + 28, y + 82);
+      ctx.fillText(`📍 城市：${cityNames}     👥 旅伴：${r.companion || "—"}`, pad + 28, y + 44);
+      ctx.fillText(`🏨 住宿/航班：${r.stay || "—"}`, pad + 28, y + 82);
       y += boxH + 22;
     }
 
-    // 總花費摘要
     if (showExp) {
       const boxH = 88;
       drawRoundRect(ctx, pad, y, innerW, boxH, 18);
@@ -1949,7 +2297,6 @@
       y += boxH + 22;
     }
 
-    // 景點 / Schedule 清單
     if (spots.length) {
       const boxH = 68 + spots.length * 44 + 16;
       drawRoundRect(ctx, pad, y, innerW, boxH, 18);
@@ -1960,7 +2307,7 @@
 
       ctx.fillStyle = "#2f6170";
       ctx.font = `700 26px ${fontBase}`;
-      ctx.fillText(`📍 行程 / 打卡景點（${spots.length} 個）`, pad + 28, y + 44);
+      ctx.fillText(`✅ 行程 / 打卡景點（${spots.length} 個）`, pad + 28, y + 44);
 
       ctx.font = `500 24px ${fontBase}`;
       spots.forEach((s, i) => {
@@ -1970,7 +2317,6 @@
       y += boxH + 22;
     }
 
-    // 花費明細
     if (costRows.length) {
       const boxH = 68 + costRows.length * 44 + 16;
       drawRoundRect(ctx, pad, y, innerW, boxH, 18);
@@ -2002,7 +2348,6 @@
       y += boxH + 22;
     }
 
-    // 遊記備註
     if (noteLines.length) {
       const boxH = 64 + noteLines.length * 36 + 18;
       drawRoundRect(ctx, pad, y, innerW, boxH, 18);
@@ -2023,7 +2368,6 @@
       y += boxH + 22;
     }
 
-    // 底部水印
     ctx.textAlign = "center";
     ctx.fillStyle = "#6f828e";
     ctx.font = `500 22px ${fontBase}`;
