@@ -6,6 +6,8 @@
   <title>✈️ 我的旅行紀錄</title>
   <link id="dynamicFavicon" rel="icon" type="image/png" href="" />
   <link id="dynamicAppleIcon" rel="apple-touch-icon" href="" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     :root {
       --bg: #f4f7f8;
@@ -163,14 +165,51 @@
       gap: 10px;
       margin-bottom: 18px;
     }
+    .stats.two-col {
+      grid-template-columns: repeat(2, 1fr);
+    }
     @media (max-width: 640px) {
       .stats { grid-template-columns: repeat(2, 1fr); }
-      .stats .stat-card:last-child { grid-column: 1 / -1; }
+      .stats:not(.two-col) .stat-card:last-child { grid-column: 1 / -1; }
     }
     .stat-card { border-radius: 14px; padding: 14px 16px; }
+    .stat-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
     .stat-label { font-size: 0.82rem; color: var(--muted); }
+    .eye-btn {
+      background: transparent;
+      color: var(--text);
+      border: none;
+      font-size: 1.15rem;
+      line-height: 1;
+      padding: 3px 6px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .eye-btn:hover { background: rgba(0, 0, 0, 0.08); }
     .stat-value { font-size: 1.4rem; font-weight: 700; margin-top: 4px; line-height: 1.3; }
     .stat-sub-totals { font-size: 0.92rem; font-weight: 600; margin-top: 4px; line-height: 1.45; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 0.92rem;
+      color: var(--text);
+      margin-top: 6px;
+    }
+    .toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
 
     .tabs {
       display: flex;
@@ -222,6 +261,17 @@
     .panel { display: none; }
     .panel.active { display: block; }
     .card { border-radius: 14px; padding: 18px; margin-bottom: 14px; }
+
+    /* World Map */
+    #worldMap {
+      width: 100%;
+      height: 460px;
+      border-radius: 14px;
+      z-index: 1;
+    }
+    @media (max-width: 640px) {
+      #worldMap { height: 340px; }
+    }
 
     .icon-preview-row { display: flex; align-items: center; gap: 10px; }
     .icon-preview {
@@ -413,6 +463,8 @@
       <div class="top-actions">
         <button onclick="openModal()">➕ 新增旅程</button>
         <button class="btn-outline" onclick="toggleSettings()">🎨 外觀 / 歌</button>
+        <button class="btn-outline" onclick="openGuide()">❓ 使用說明</button>
+        <button class="btn-outline" onclick="openRecapModal()">🎉 年度回顧</button>
         <button class="btn-outline" onclick="showCover()">📕 封面</button>
         <button class="btn-outline" onclick="exportData()">💾 匯出</button>
         <button class="btn-outline" onclick="document.getElementById('importFile').click()">📂 匯入</button>
@@ -464,6 +516,12 @@
           <label>YouTube 背景歌連結 (選填)</label>
           <input type="text" id="settingBgm" placeholder="https://www.youtube.com/watch?v=..." />
         </div>
+        <div class="full">
+          <label class="toggle-row">
+            <input type="checkbox" id="settingShowTotal" checked />
+            <span>喺主畫面保持顯示「總花費」（預設以 **** 隱藏，撳眼仔先顯示）</span>
+          </label>
+        </div>
         <div>
           <label>卡片透明度（越低背景越出）：<b id="opacityVal">62%</b></label>
           <input type="range" id="settingOpacity" min="15" max="95" value="62" oninput="previewAppearance()" />
@@ -487,7 +545,7 @@
     <div id="bgmContainer" class="bgm-box" style="display:none;"></div>
 
     <!-- Stats -->
-    <div class="stats">
+    <div class="stats" id="statsGrid">
       <div class="stat-card glass">
         <div class="stat-label">總旅程數</div>
         <div class="stat-value" id="statCount">0 趟</div>
@@ -496,9 +554,19 @@
         <div class="stat-label">總旅行天數</div>
         <div class="stat-value" id="statDays">0 日</div>
       </div>
-      <div class="stat-card glass">
-        <div class="stat-label">總花費（機票＋酒店＋細項，按貨幣分類）</div>
-        <div class="stat-value" id="statTotal">HK$ 0</div>
+      <div class="stat-card glass" id="totalSpendingCard">
+        <div class="stat-label-row">
+          <div class="stat-label">總花費（機票＋酒店＋細項，按貨幣分類）</div>
+          <button
+            type="button"
+            class="eye-btn"
+            id="toggleTotalEye"
+            onclick="toggleTotalMask()"
+            title="顯示 / 隱藏總花費"
+            aria-label="顯示或隱藏總花費"
+          >🙈</button>
+        </div>
+        <div class="stat-value" id="statTotal">****</div>
       </div>
     </div>
 
@@ -507,6 +575,7 @@
       <button class="tab-btn active" onclick="switchTab('posters', this)">🖼️ 相簿牆</button>
       <button class="tab-btn" onclick="switchTab('details', this)">📝 行程明細</button>
       <button class="tab-btn" onclick="switchTab('stats', this)">📊 統計排行</button>
+      <button class="tab-btn" onclick="switchTab('map', this)">🌍 世界地圖</button>
     </div>
 
     <!-- Filter & Sort Bar -->
@@ -523,6 +592,14 @@
     <div id="tab-posters" class="panel active"></div>
     <div id="tab-details" class="panel"></div>
     <div id="tab-stats" class="panel"></div>
+    <div id="tab-map" class="panel">
+      <div class="card glass" style="padding:12px;">
+        <div id="worldMap"></div>
+        <p style="font-size:0.82rem; color:var(--muted); margin:10px 4px 2px;">
+          💡 地圖會根據你記錄嘅「國家 / 地區」自動插 Pin，撳一下支 Pin 可以睇返去過嘅旅程！
+        </p>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -636,11 +713,153 @@
   </div>
 </div>
 
+<!-- User Manual Modal -->
+<div id="guideModalBg" class="modal-bg" onclick="if(event.target===this) closeGuide()">
+  <div class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h2 style="margin:0;">❓ 使用說明 &amp; 設定指南</h2>
+      <button class="btn-outline" style="padding:4px 10px;" onclick="closeGuide()">✕</button>
+    </div>
+
+    <div style="font-size:0.9rem; line-height:1.65; color:var(--text);">
+      <h3 style="margin:12px 0 4px; font-size:0.98rem;">➕ 新增旅程、分項記帳與打卡清單</h3>
+      <p style="margin:0 0 8px;">撳右上角 <b>「➕ 新增旅程」</b> 填寫日期、城市、國家/地區、旅伴與航班住宿重點。<b>機票、酒店、其他固定開支</b>同<b>每日花費細項</b>可以各自揀貨幣分開計；亦可加入<b>打卡景點清單</b>，喺「行程明細」直接剔選。</p>
+
+      <h3 style="margin:12px 0 4px; font-size:0.98rem;">📤 分享單一旅程圖</h3>
+      <p style="margin:0 0 8px;">喺「行程明細」展開任何一趟旅程，撳 <b>「📤 分享」</b> 就可以生成一張整齊嘅長圖俾朋友睇成個行程同開支（可自由剔選要唔要包含景點、花費明細或遊記備註）。</p>
+
+      <h3 style="margin:12px 0 4px; font-size:0.98rem;">🌍 世界地圖足跡</h3>
+      <p style="margin:0 0 8px;">切去 <b>「🌍 世界地圖」</b> 分頁，地圖會根據你記錄嘅國家 / 地區自動插 Pin；撳一下支 Pin 可以查看該區所有旅程，亦會配合頂部年份 / 國家篩選列即時更新。</p>
+
+      <h3 style="margin:12px 0 4px; font-size:0.98rem;">🙈 總花費私隱保護（銀行 App 模式）</h3>
+      <ul style="margin:0 0 8px; padding-left:18px;">
+        <li>每次打開網頁，總花費會自動以 <b><code>****</code></b> 遮住，撳右邊 <b>🙈 / 👁️ 眼仔掣</b> 先會顯示或隱藏實際銀碼。</li>
+        <li>如果想完全收埋成格「總花費」卡片，撳 <b>「🎨 外觀 / 歌」</b> → 取消勾選 <b>「喺主畫面保持顯示『總花費』」</b> → 撳儲存。</li>
+      </ul>
+
+      <h3 style="margin:12px 0 4px; font-size:0.98rem;">🎉 年度回顧 IG 圖</h3>
+      <p style="margin:0 0 8px;">每年 12 月／1 月（或隨時）撳 <b>「🎉 年度回顧」</b>，可揀年份同決定要唔要印上總花費，一鍵生成 <b>9:16（1080×1920）</b> 高清回顧圖放 IG Story。</p>
+
+      <h3 style="margin:12px 0 4px; font-size:0.98rem;">🖼️ 檢視、篩選與排序</h3>
+      <ul style="margin:0 0 8px; padding-left:18px;">
+        <li>可切換 <b>相簿牆</b>、<b>行程明細</b>（撳一下展開花費明細、打卡清單與 Vlog）、<b>統計排行</b> 同 <b>世界地圖</b>。</li>
+        <li>用頂部篩選列可以按<b>年份</b>或<b>國家/地區</b>篩選，並切換日期排序（舊→新 / 新→舊）。</li>
+      </ul>
+
+      <h3 style="margin:12px 0 4px; font-size:0.98rem;">🎨 個人化外觀、App Icon 與背景歌</h3>
+      <ul style="margin:0 0 8px; padding-left:18px;">
+        <li>喺 <b>「🎨 外觀 / 歌」</b> 可以改書名、分頁名稱、封面副標題、預設貨幣，仲可以拉滑桿調校<b>卡片透明度</b>同<b>磨砂模糊度</b>。</li>
+        <li>上傳正方形圖片做 <b>App 圖示</b>，喺 <b>iPhone Safari</b> 撳「分享 → 加入主畫面」就會好似真 App 咁顯示（Firefox 通常唔支援自訂主畫面圖示）。</li>
+      </ul>
+
+      <h3 style="margin:12px 0 4px; font-size:0.98rem;">💾 備份與轉機（非常重要）</h3>
+      <p style="margin:0;">所有紀錄、相片同設定都<b>只儲於你部裝置嘅瀏覽器入面</b>（免登入、私密）。建議間唔中撳 <b>「💾 匯出」</b> 下載 <code>.json</code> 備份檔；換新機或清除瀏覽器紀錄後，撳 <b>「📂 匯入」</b> 就可以一次過還原晒。</p>
+    </div>
+
+    <div style="margin-top:16px; display:flex; justify-content:flex-end;">
+      <button onclick="closeGuide()">明啦！關閉</button>
+    </div>
+  </div>
+</div>
+
+<!-- Annual Recap Modal (IG Story Generator) -->
+<div id="recapModalBg" class="modal-bg" onclick="if(event.target===this) closeRecapModal()">
+  <div class="modal" style="max-width:440px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h2 style="margin:0;">🎉 年度回顧 IG 圖</h2>
+      <button class="btn-outline" style="padding:4px 10px;" onclick="closeRecapModal()">✕</button>
+    </div>
+
+    <div class="form-grid" style="margin-bottom:10px;">
+      <div>
+        <label>選擇年份</label>
+        <select id="recapYear" onchange="drawRecapCanvas()"></select>
+      </div>
+      <div style="display:flex; align-items:flex-end;">
+        <label class="toggle-row" style="margin:0 0 8px;">
+          <input type="checkbox" id="recapShowPrice" onchange="drawRecapCanvas()" />
+          <span>印上總花費</span>
+        </label>
+      </div>
+    </div>
+
+    <div style="text-align:center; background:#e8eef1; border-radius:12px; padding:10px;">
+      <canvas id="recapCanvas" width="1080" height="1920" style="width:100%; max-width:260px; border-radius:10px; box-shadow:0 6px 18px rgba(0,0,0,0.18);"></canvas>
+    </div>
+
+    <p style="font-size:0.78rem; color:var(--muted); margin:8px 0 0; text-align:center;">
+      💡 圖片比例為 9:16（1080×1920），可直接放 IG Story。iPhone 如未自動下載，可長按上方圖片「加入照片」。
+    </p>
+
+    <div style="margin-top:14px; display:flex; gap:8px; justify-content:flex-end;">
+      <button class="btn-outline" onclick="closeRecapModal()">關閉</button>
+      <button onclick="downloadRecapImage()">📥 下載圖片</button>
+    </div>
+  </div>
+</div>
+
+<!-- Single Trip Share Card Modal -->
+<div id="shareTripModalBg" class="modal-bg" onclick="if(event.target===this) closeShareTripModal()">
+  <div class="modal" style="max-width:460px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h2 style="margin:0;">📤 分享旅程圖</h2>
+      <button class="btn-outline" style="padding:4px 10px;" onclick="closeShareTripModal()">✕</button>
+    </div>
+
+    <div class="form-grid" style="margin-bottom:10px;">
+      <label class="toggle-row" style="margin:0;">
+        <input type="checkbox" id="shareShowSpots" checked onchange="drawShareTripCanvas()" />
+        <span>包含景點 / Schedule</span>
+      </label>
+      <label class="toggle-row" style="margin:0;">
+        <input type="checkbox" id="shareShowExpenses" checked onchange="drawShareTripCanvas()" />
+        <span>包含花費明細</span>
+      </label>
+      <label class="toggle-row full" style="margin:0;">
+        <input type="checkbox" id="shareShowNotes" checked onchange="drawShareTripCanvas()" />
+        <span>包含遊記備註</span>
+      </label>
+    </div>
+
+    <div style="text-align:center; background:#e8eef1; border-radius:12px; padding:10px; max-height:420px; overflow-y:auto;">
+      <canvas id="shareTripCanvas" width="900" height="1200" style="width:100%; max-width:340px; border-radius:10px; box-shadow:0 6px 18px rgba(0,0,0,0.16);"></canvas>
+    </div>
+
+    <p style="font-size:0.78rem; color:var(--muted); margin:8px 0 0; text-align:center;">
+      💡 iPhone 如未自動下載，可長按上方圖片「加入照片」再 Send 俾朋友。
+    </p>
+
+    <div style="margin-top:14px; display:flex; gap:8px; justify-content:flex-end;">
+      <button class="btn-outline" onclick="closeShareTripModal()">關閉</button>
+      <button onclick="downloadShareTripImage()">📥 下載分享圖</button>
+    </div>
+  </div>
+</div>
+
 <script>
   const STORAGE_KEY = "travel_diary_records_v1";
   const SETTINGS_KEY = "travel_diary_settings_v1";
   const CURRENCIES = ["HK$", "KRW ₩", "NT$", "JPY ¥", "THB ฿", "US$", "CNY ¥", "S$", "€", "£"];
   const EXP_CATEGORIES = ["餐飲", "交通", "購物", "門票", "其他"];
+
+  const REGION_COORDS = {
+    "韓國": [37.5665, 126.9780],
+    "日本": [35.6762, 139.6503],
+    "台灣": [25.0330, 121.5654],
+    "香港": [22.3193, 114.1694],
+    "澳門": [22.1987, 113.5439],
+    "中國內地": [31.2304, 121.4737],
+    "泰國": [13.7563, 100.5018],
+    "新加坡": [1.3521, 103.8198],
+    "馬來西亞": [3.1390, 101.6869],
+    "越南": [10.8231, 106.6297],
+    "英國": [51.5074, -0.1278],
+    "美國": [37.0902, -95.7129],
+    "歐洲": [48.8566, 2.3522],
+    "澳洲": [-25.2744, 133.7751]
+  };
+  let worldMap = null;
+  let mapMarkersLayer = null;
 
   let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
   let settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
@@ -648,8 +867,43 @@
   let selectedYear = "all";
   let selectedRegion = "all";
   let sortOrder = settings.sortOrder || "asc";
+  let isTotalVisible = false; // 每次開網頁都預設遮住銀碼
+  let cachedTotalEntries = [];
+
+  function openGuide() { document.getElementById("guideModalBg").classList.add("open"); }
+  function closeGuide() { document.getElementById("guideModalBg").classList.remove("open"); }
 
   function getDefaultCurrency() { return settings.currency || "HK$"; }
+
+  function toggleTotalMask() {
+    isTotalVisible = !isTotalVisible;
+    renderTotalValue();
+  }
+
+  function renderTotalValue() {
+    const totalEl = document.getElementById("statTotal");
+    const eyeBtn = document.getElementById("toggleTotalEye");
+    if (!totalEl || !eyeBtn) return;
+
+    if (!isTotalVisible) {
+      totalEl.className = "stat-value";
+      totalEl.textContent = "****";
+      eyeBtn.textContent = "🙈";
+      return;
+    }
+
+    eyeBtn.textContent = "👁️";
+    if (!cachedTotalEntries.length) {
+      totalEl.className = "stat-value";
+      totalEl.textContent = `${getDefaultCurrency()} 0`;
+    } else if (cachedTotalEntries.length === 1) {
+      totalEl.className = "stat-value";
+      totalEl.textContent = `${cachedTotalEntries[0][0]} ${cachedTotalEntries[0][1].toLocaleString()}`;
+    } else {
+      totalEl.className = "stat-sub-totals";
+      totalEl.innerHTML = cachedTotalEntries.map(([c, sum]) => `${c} ${sum.toLocaleString()}`).join("<br/>");
+    }
+  }
 
   function populateCurrencySelect(el, selected) {
     el.innerHTML = CURRENCIES.map(c => `<option value="${c}">${c}</option>`).join("");
@@ -810,6 +1064,7 @@
     document.getElementById("settingAppName").value = settings.appName || "";
     document.getElementById("settingSub").value = settings.sub || "記低每一段出發與歸來嘅風景";
     document.getElementById("settingCurrency").value = getDefaultCurrency();
+    document.getElementById("settingShowTotal").checked = settings.showTotal !== false;
     document.getElementById("settingOpacity").value = settings.opacity ?? 62;
     document.getElementById("settingBlur").value = settings.blur ?? 0;
     document.getElementById("settingBgm").value = settings.bgm || "";
@@ -830,6 +1085,7 @@
     settings.appName = document.getElementById("settingAppName").value.trim();
     settings.sub = document.getElementById("settingSub").value.trim() || "記低每一段出發與歸來嘅風景";
     settings.currency = document.getElementById("settingCurrency").value;
+    settings.showTotal = document.getElementById("settingShowTotal").checked;
     settings.opacity = Number(document.getElementById("settingOpacity").value);
     settings.blur = Number(document.getElementById("settingBlur").value);
     settings.bgm = document.getElementById("settingBgm").value.trim();
@@ -851,9 +1107,17 @@
     const sub = settings.sub || "記低每一段出發與歸來嘅風景";
     const op = settings.opacity ?? 62;
     const bl = settings.blur ?? 0;
+    const showTotal = settings.showTotal !== false;
 
     document.documentElement.style.setProperty("--card-alpha", (op / 100).toFixed(2));
     document.documentElement.style.setProperty("--card-blur", `${bl}px`);
+
+    const totalCard = document.getElementById("totalSpendingCard");
+    const statsGrid = document.getElementById("statsGrid");
+    if (totalCard && statsGrid) {
+      totalCard.style.display = showTotal ? "" : "none";
+      statsGrid.classList.toggle("two-col", !showTotal);
+    }
 
     document.title = appName;
     document.getElementById("pageTitle").textContent = title;
@@ -905,6 +1169,9 @@
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
     document.getElementById("tab-" + name).classList.add("active");
     btn.classList.add("active");
+    if (name === "map" && worldMap) {
+      setTimeout(() => worldMap.invalidateSize(), 120);
+    }
   }
 
   /* ── 動態景點清單 & 每日花費細項 ── */
@@ -1122,6 +1389,45 @@
       `).join("") + `</div>`;
   }
 
+  function renderWorldMap(filtered) {
+    if (typeof L === "undefined") return;
+    if (!worldMap) {
+      worldMap = L.map("worldMap", { worldCopyJump: true }).setView([25, 110], 2);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors",
+        maxZoom: 18
+      }).addTo(worldMap);
+      mapMarkersLayer = L.layerGroup().addTo(worldMap);
+    }
+
+    mapMarkersLayer.clearLayers();
+    const byRegion = {};
+    filtered.forEach(r => {
+      if (!r.region || !REGION_COORDS[r.region]) return;
+      if (!byRegion[r.region]) byRegion[r.region] = [];
+      byRegion[r.region].push(r);
+    });
+
+    const bounds = [];
+    Object.entries(byRegion).forEach(([region, list]) => {
+      const coords = REGION_COORDS[region];
+      bounds.push(coords);
+      const itemsHtml = list.map(r =>
+        `<div style="margin:4px 0;">• <a href="javascript:void(0)" onclick="openModal('${r.id}')" style="color:var(--accent); text-decoration:none; font-weight:600;">${r.title}</a> <span style="color:#666; font-size:0.8em;">(${r.startDate || ""})</span></div>`
+      ).join("");
+      const popupHtml = `<div style="min-width:160px;"><b>📍 ${region}（${list.length} 趟）</b><hr style="margin:6px 0; border:none; border-top:1px solid #eee;"/>${itemsHtml}</div>`;
+      L.marker(coords).bindPopup(popupHtml).addTo(mapMarkersLayer);
+    });
+
+    if (bounds.length === 1) {
+      worldMap.setView(bounds[0], 5);
+    } else if (bounds.length > 1) {
+      worldMap.fitBounds(bounds, { padding: [40, 40], maxZoom: 6 });
+    } else {
+      worldMap.setView([25, 110], 2);
+    }
+  }
+
   function render() {
     updateSortButton();
     updateFilterOptions();
@@ -1147,18 +1453,8 @@
       const m = getTripTotals(r);
       Object.entries(m).forEach(([c, sum]) => addCurrency(grandTotals, c, sum));
     });
-    const totalEntries = Object.entries(grandTotals);
-    const totalEl = document.getElementById("statTotal");
-    if (!totalEntries.length) {
-      totalEl.className = "stat-value";
-      totalEl.textContent = `${getDefaultCurrency()} 0`;
-    } else if (totalEntries.length === 1) {
-      totalEl.className = "stat-value";
-      totalEl.textContent = `${totalEntries[0][0]} ${totalEntries[0][1].toLocaleString()}`;
-    } else {
-      totalEl.className = "stat-sub-totals";
-      totalEl.innerHTML = totalEntries.map(([c, sum]) => `${c} ${sum.toLocaleString()}`).join("<br/>");
-    }
+    cachedTotalEntries = Object.entries(grandTotals);
+    renderTotalValue();
 
     const pEl = document.getElementById("tab-posters");
     if (!filtered.length) {
@@ -1248,7 +1544,8 @@
               ${costHtml}
               ${r.notes ? `<p style="white-space:pre-wrap; margin-top:10px;"><b>遊記 / 回憶：</b><br/>${r.notes}</p>` : ""}
               ${yt ? `<iframe class="yt-frame" src="${yt}" allowfullscreen></iframe>` : ""}
-              <div style="margin-top:12px; display:flex; gap:8px;">
+              <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn-outline" onclick="openShareTripModal('${r.id}')">📤 分享</button>
                 <button class="btn-outline" onclick="openModal('${r.id}')">✏️ 編輯</button>
                 <button class="btn-danger" onclick="deleteRecord('${r.id}')">🗑️ 刪除</button>
               </div>
@@ -1283,6 +1580,464 @@
         renderBarSection("旅伴 / 類型分佈", companionCounts, "次") +
         renderBarSection("花費細項筆數（按類別）", catCounts, "筆");
     }
+
+    renderWorldMap(filtered);
+  }
+
+  /* ── Annual Recap (IG Story 1080x1920) ── */
+  function openRecapModal() {
+    const sel = document.getElementById("recapYear");
+    const years = [...new Set(records.map(r => (r.startDate || "").slice(0, 4)).filter(Boolean))].sort((a, b) => b.localeCompare(a));
+    const now = new Date();
+    const defaultY = String(now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear());
+
+    if (!years.length) {
+      sel.innerHTML = `<option value="all">全部年份</option>`;
+    } else {
+      sel.innerHTML = years.map(y => `<option value="${y}">${y} 年</option>`).join("") +
+        `<option value="all">全部年份總結</option>`;
+      sel.value = years.includes(defaultY) ? defaultY : years[0];
+    }
+
+    document.getElementById("recapModalBg").classList.add("open");
+    drawRecapCanvas();
+  }
+
+  function closeRecapModal() {
+    document.getElementById("recapModalBg").classList.remove("open");
+  }
+
+  function loadImg(src) {
+    return new Promise(resolve => {
+      if (!src) return resolve(null);
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+  }
+
+  function drawRoundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  async function drawRecapCanvas() {
+    const canvas = document.getElementById("recapCanvas");
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width, H = canvas.height;
+    const yearVal = document.getElementById("recapYear").value;
+    const showPrice = document.getElementById("recapShowPrice").checked;
+
+    const list = records.filter(r => yearVal === "all" || (r.startDate || "").startsWith(yearVal));
+    const titleText = settings.title || "✈️ 我的旅行紀錄";
+    const yearLabel = yearVal === "all" ? "ALL TIME" : yearVal;
+
+    const grad = ctx.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, "#243b47");
+    grad.addColorStop(0.5, "#3d7a8c");
+    grad.addColorStop(1, "#1e2e36");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    if (settings.bg) {
+      const bgImg = await loadImg(settings.bg);
+      if (bgImg) {
+        const scale = Math.max(W / bgImg.width, H / bgImg.height);
+        const sw = W / scale, sh = H / scale;
+        const sx = (bgImg.width - sw) / 2, sy = (bgImg.height - sh) / 2;
+        ctx.drawImage(bgImg, sx, sy, sw, sh, 0, 0, W, H);
+        ctx.fillStyle = "rgba(18, 28, 34, 0.58)";
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(255,255,255,0.82)";
+    ctx.font = "600 34px -apple-system, 'PingFang HK', 'Noto Sans TC', sans-serif";
+    ctx.fillText(titleText, W / 2, 130);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "800 108px -apple-system, 'PingFang HK', 'Noto Sans TC', sans-serif";
+    ctx.fillText(`${yearLabel}`, W / 2, 245);
+
+    ctx.fillStyle = "rgba(255,255,255,0.9)";
+    ctx.font = "600 40px -apple-system, 'PingFang HK', 'Noto Sans TC', sans-serif";
+    ctx.fillText("旅行年度回顧", W / 2, 310);
+
+    const totalDays = list.reduce((sum, r) => sum + calcDays(r.startDate, r.endDate), 0);
+    const totalDoneSpots = list.reduce((sum, r) => sum + (r.spots || []).filter(s => s.done).length, 0);
+
+    drawRoundRect(ctx, 84, 370, W - 168, showPrice ? 255 : 195, 36);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = "#fff";
+    ctx.font = "800 84px -apple-system, 'PingFang HK', 'Noto Sans TC', sans-serif";
+    ctx.fillText(`${list.length} 趟 · ${totalDays} 日`, W / 2, 476);
+
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.font = "500 32px -apple-system, 'PingFang HK', 'Noto Sans TC', sans-serif";
+    ctx.fillText(totalDoneSpots > 0 ? `已打卡 ${totalDoneSpots} 個景點回憶` : "一段段出發與歸來嘅風景", W / 2, 530);
+
+    if (showPrice) {
+      const grand = {};
+      list.forEach(r => {
+        const m = getTripTotals(r);
+        Object.entries(m).forEach(([c, sum]) => addCurrency(grand, c, sum));
+      });
+      const priceText = formatCurrencyMap(grand);
+      ctx.fillStyle = "#d9f2f7";
+      ctx.font = "700 30px -apple-system, 'PingFang HK', 'Noto Sans TC', sans-serif";
+      ctx.fillText(`總花費：${priceText}`, W / 2, 590);
+    }
+
+    const regionMap = {};
+    list.forEach(r => {
+      if (r.region) regionMap[r.region] = (regionMap[r.region] || 0) + 1;
+    });
+    const topRegions = Object.entries(regionMap).sort((a, b) => b[1] - a[1]).slice(0, 3);
+
+    const infoY = showPrice ? 675 : 620;
+    drawRoundRect(ctx, 84, infoY, W - 168, 290, 36);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.38)";
+    ctx.stroke();
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#d9f2f7";
+    ctx.font = "700 32px -apple-system, 'PingFang HK', 'Noto Sans TC', sans-serif";
+    ctx.fillText("🏆 最常到訪國家 / 地區", 136, infoY + 62);
+
+    ctx.fillStyle = "#fff";
+    ctx.font = "600 36px -apple-system, 'PingFang HK', 'Noto Sans TC', sans-serif";
+    if (topRegions.length) {
+      topRegions.forEach(([name, count], i) => {
+        ctx.fillText(`${i + 1}. ${name}（${count} 趟）`, 136, infoY + 120 + i * 52);
+      });
+    } else {
+      ctx.fillText("未有紀錄", 136, infoY + 120);
+    }
+
+    const tripTitles = list.slice(0, 4).map(r => r.title).filter(Boolean).join(" · ") || "—";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(255,255,255,0.88)";
+    ctx.font = "600 28px -apple-system, 'PingFang HK', 'Noto Sans TC', sans-serif";
+    ctx.fillText(`🗺️ ${tripTitles}`, W / 2, infoY + 345);
+
+    const posterUrls = list.filter(r => r.poster).slice(0, 6).map(r => r.poster);
+    if (posterUrls.length) {
+      const gridTop = infoY + 400;
+      const cols = 3, gap = 22;
+      const tileW = (W - 168 - gap * (cols - 1)) / cols;
+      const tileH = tileW * 1.33;
+
+      const imgs = await Promise.all(posterUrls.map(loadImg));
+      imgs.forEach((img, idx) => {
+        if (!img) return;
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        const x = 84 + col * (tileW + gap);
+        const y = gridTop + row * (tileH + gap);
+
+        ctx.save();
+        drawRoundRect(ctx, x, y, tileW, tileH, 20);
+        ctx.clip();
+        const scale = Math.max(tileW / img.width, tileH / img.height);
+        const sw = tileW / scale, sh = tileH / scale;
+        const sx = (img.width - sw) / 2, sy = (img.height - sh) / 2;
+        ctx.drawImage(img, sx, sy, sw, sh, x, y, tileW, tileH);
+        ctx.restore();
+
+        drawRoundRect(ctx, x, y, tileW, tileH, 20);
+        ctx.strokeStyle = "rgba(255,255,255,0.5)";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      });
+    }
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(255,255,255,0.65)";
+    ctx.font = "500 28px -apple-system, 'PingFang HK', 'Noto Sans TC', sans-serif";
+    ctx.fillText("Made with Travel Diary", W / 2, H - 64);
+  }
+
+  function downloadRecapImage() {
+    const canvas = document.getElementById("recapCanvas");
+    const yearVal = document.getElementById("recapYear").value;
+    const a = document.createElement("a");
+    a.href = canvas.toDataURL("image/png");
+    a.download = `travel_recap_${yearVal}.png`;
+    a.click();
+  }
+
+  /* ── Single Trip Share Card Generator ── */
+  let currentShareTripId = null;
+
+  function openShareTripModal(id) {
+    currentShareTripId = id;
+    document.getElementById("shareTripModalBg").classList.add("open");
+    drawShareTripCanvas();
+  }
+
+  function closeShareTripModal() {
+    document.getElementById("shareTripModalBg").classList.remove("open");
+  }
+
+  function wrapTextLines(ctx, text, maxWidth) {
+    if (!text) return [];
+    const lines = [];
+    const paragraphs = String(text).split(/\r?\n/);
+    paragraphs.forEach(p => {
+      if (!p) { lines.push(""); return; }
+      let line = "";
+      for (const ch of p) {
+        const test = line + ch;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          lines.push(line);
+          line = ch;
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+    });
+    return lines;
+  }
+
+  async function drawShareTripCanvas() {
+    const r = records.find(x => x.id === currentShareTripId);
+    if (!r) return;
+
+    const showSpots = document.getElementById("shareShowSpots").checked;
+    const showExp = document.getElementById("shareShowExpenses").checked;
+    const showNotes = document.getElementById("shareShowNotes").checked;
+
+    const canvas = document.getElementById("shareTripCanvas");
+    const ctx = canvas.getContext("2d");
+    const W = 900;
+    const pad = 56;
+    const innerW = W - pad * 2;
+    const fontBase = "-apple-system, 'PingFang HK', 'Noto Sans TC', sans-serif";
+
+    const days = calcDays(r.startDate, r.endDate);
+    const dateRange = r.endDate && r.endDate > r.startDate ? `${r.startDate} ~ ${r.endDate}` : (r.startDate || "");
+    const tripTotals = getTripTotals(r);
+    const totalStr = formatCurrencyMap(tripTotals);
+
+    const spots = showSpots ? (r.spots || []) : [];
+    const costRows = [];
+    if (showExp) {
+      if (r.flightCost > 0) costRows.push({ label: "✈️ 機票", cat: "固定", amt: `${r.flightCurrency || getDefaultCurrency()} ${Number(r.flightCost).toLocaleString()}` });
+      if (r.hotelCost > 0) costRows.push({ label: "🏨 酒店", cat: "固定", amt: `${r.hotelCurrency || getDefaultCurrency()} ${Number(r.hotelCost).toLocaleString()}` });
+      if (r.otherCost > 0) costRows.push({ label: "🎫 其他固定", cat: "固定", amt: `${r.otherCurrency || getDefaultCurrency()} ${Number(r.otherCost).toLocaleString()}` });
+      (r.expenses || []).forEach(e => {
+        costRows.push({
+          label: `${e.day ? e.day + " · " : ""}${e.item || e.category}`,
+          cat: e.category || "其他",
+          amt: `${e.currency || getDefaultCurrency()} ${Number(e.amount || 0).toLocaleString()}`
+        });
+      });
+    }
+
+    ctx.font = `400 24px ${fontBase}`;
+    const noteLines = (showNotes && r.notes) ? wrapTextLines(ctx, r.notes, innerW - 64) : [];
+
+    // 預先計算總高度，等張圖唔會 cut 走內容
+    const headerH = 290;
+    let H = headerH + 40;
+    if (r.region || r.companion || r.stay) H += 130;
+    if (showExp) H += 110;
+    if (spots.length) H += 80 + spots.length * 44 + 28;
+    if (costRows.length) H += 80 + costRows.length * 44 + 28;
+    if (noteLines.length) H += 76 + noteLines.length * 36 + 28;
+    H += 90;
+
+    canvas.width = W;
+    canvas.height = Math.max(H, 680);
+
+    // 背景底色
+    ctx.fillStyle = "#f4f7f8";
+    ctx.fillRect(0, 0, W, canvas.height);
+
+    // 頂部 Header Banner
+    const grad = ctx.createLinearGradient(0, 0, W, headerH);
+    grad.addColorStop(0, "#243b47");
+    grad.addColorStop(1, "#3d7a8c");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, headerH);
+
+    if (r.poster) {
+      const bgImg = await loadImg(r.poster);
+      if (bgImg) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, W, headerH);
+        ctx.clip();
+        const scale = Math.max(W / bgImg.width, headerH / bgImg.height);
+        const sw = W / scale, sh = headerH / scale;
+        const sx = (bgImg.width - sw) / 2, sy = (bgImg.height - sh) / 2;
+        ctx.drawImage(bgImg, sx, sy, sw, sh, 0, 0, W, headerH);
+        ctx.fillStyle = "rgba(18, 28, 34, 0.56)";
+        ctx.fillRect(0, 0, W, headerH);
+        ctx.restore();
+      }
+    }
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.font = `600 24px ${fontBase}`;
+    ctx.fillText("TRAVEL ITINERARY & EXPENSES", pad, 76);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `800 54px ${fontBase}`;
+    ctx.fillText(r.title || "我的旅行", pad, 152);
+
+    ctx.fillStyle = "#d9f2f7";
+    ctx.font = `600 28px ${fontBase}`;
+    ctx.fillText(`📅 ${dateRange}  ·  ${days} 日`, pad, 212);
+
+    let y = headerH + 34;
+
+    // 基本資訊卡
+    if (r.region || r.companion || r.stay) {
+      const boxH = 104;
+      drawRoundRect(ctx, pad, y, innerW, boxH, 18);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.strokeStyle = "#d8e2e6";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = "#22303a";
+      ctx.font = `600 24px ${fontBase}`;
+      const line1 = `🌍 地區：${r.region || "—"}     👥 旅伴：${r.companion || "—"}`;
+      const line2 = `🏨 住宿/航班：${r.stay || "—"}`;
+      ctx.fillText(line1, pad + 28, y + 44);
+      ctx.fillText(line2, pad + 28, y + 82);
+      y += boxH + 22;
+    }
+
+    // 總花費摘要
+    if (showExp) {
+      const boxH = 88;
+      drawRoundRect(ctx, pad, y, innerW, boxH, 18);
+      ctx.fillStyle = "#e2eff3";
+      ctx.fill();
+      ctx.fillStyle = "#22303a";
+      ctx.font = `700 26px ${fontBase}`;
+      ctx.fillText("💰 旅程總花費", pad + 28, y + 54);
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#2f6170";
+      ctx.font = `800 30px ${fontBase}`;
+      ctx.fillText(totalStr, W - pad - 28, y + 55);
+      ctx.textAlign = "left";
+      y += boxH + 22;
+    }
+
+    // 景點 / Schedule 清單
+    if (spots.length) {
+      const boxH = 68 + spots.length * 44 + 16;
+      drawRoundRect(ctx, pad, y, innerW, boxH, 18);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.strokeStyle = "#d8e2e6";
+      ctx.stroke();
+
+      ctx.fillStyle = "#2f6170";
+      ctx.font = `700 26px ${fontBase}`;
+      ctx.fillText(`📍 行程 / 打卡景點（${spots.length} 個）`, pad + 28, y + 44);
+
+      ctx.font = `500 24px ${fontBase}`;
+      spots.forEach((s, i) => {
+        ctx.fillStyle = s.done ? "#22303a" : "#4b5d69";
+        ctx.fillText(`${s.done ? "✅" : "⬜"}  ${s.name}`, pad + 28, y + 88 + i * 44);
+      });
+      y += boxH + 22;
+    }
+
+    // 花費明細
+    if (costRows.length) {
+      const boxH = 68 + costRows.length * 44 + 16;
+      drawRoundRect(ctx, pad, y, innerW, boxH, 18);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.strokeStyle = "#d8e2e6";
+      ctx.stroke();
+
+      ctx.fillStyle = "#2f6170";
+      ctx.font = `700 26px ${fontBase}`;
+      ctx.fillText("🧾 花費明細", pad + 28, y + 44);
+
+      ctx.font = `500 23px ${fontBase}`;
+      costRows.forEach((c, i) => {
+        const rowY = y + 88 + i * 44;
+        ctx.fillStyle = "#22303a";
+        ctx.textAlign = "left";
+        ctx.fillText(`${c.label}`, pad + 28, rowY);
+        ctx.fillStyle = "#6c7f8c";
+        ctx.font = `500 20px ${fontBase}`;
+        ctx.textAlign = "right";
+        ctx.fillText(c.cat, W - pad - 210, rowY);
+        ctx.fillStyle = "#22303a";
+        ctx.font = `700 23px ${fontBase}`;
+        ctx.fillText(c.amt, W - pad - 28, rowY);
+        ctx.textAlign = "left";
+        ctx.font = `500 23px ${fontBase}`;
+      });
+      y += boxH + 22;
+    }
+
+    // 遊記備註
+    if (noteLines.length) {
+      const boxH = 64 + noteLines.length * 36 + 18;
+      drawRoundRect(ctx, pad, y, innerW, boxH, 18);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.strokeStyle = "#d8e2e6";
+      ctx.stroke();
+
+      ctx.fillStyle = "#2f6170";
+      ctx.font = `700 26px ${fontBase}`;
+      ctx.fillText("📝 遊記 / 備註", pad + 28, y + 42);
+
+      ctx.fillStyle = "#33444f";
+      ctx.font = `400 24px ${fontBase}`;
+      noteLines.forEach((line, i) => {
+        ctx.fillText(line, pad + 28, y + 82 + i * 36);
+      });
+      y += boxH + 22;
+    }
+
+    // 底部水印
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#6f828e";
+    ctx.font = `500 22px ${fontBase}`;
+    ctx.fillText("Made with Travel Diary", W / 2, canvas.height - 34);
+  }
+
+  function downloadShareTripImage() {
+    const r = records.find(x => x.id === currentShareTripId);
+    const canvas = document.getElementById("shareTripCanvas");
+    const safeName = (r?.title || "trip").replace(/[^\w\u4e00-\u9fa5-]/g, "_");
+    const a = document.createElement("a");
+    a.href = canvas.toDataURL("image/png");
+    a.download = `trip_${safeName}.png`;
+    a.click();
   }
 
   applySettings();
